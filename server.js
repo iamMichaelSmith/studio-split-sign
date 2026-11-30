@@ -76,6 +76,7 @@ const s3Prefix = String(process.env.S3_PREFIX || "final-pdfs/").replace(/^\/+/, 
 const authDebugTokens = String(process.env.AUTH_DEBUG_TOKENS || "false").toLowerCase() === "true";
 const requireEmailVerification = String(process.env.REQUIRE_EMAIL_VERIFICATION || "false").toLowerCase() === "true";
 const supportEmail = process.env.SUPPORT_EMAIL || "Contact@blakmarigold.com";
+const ownerUsageEmail = String(process.env.OWNER_EMAIL || "").trim().toLowerCase();
 const rawStripeSecretKey = String(process.env.STRIPE_SECRET_KEY || "").trim();
 const rawStripeWebhookSecret = String(process.env.STRIPE_WEBHOOK_SECRET || "").trim();
 const stripeSecretKey = /^(disabled|unset|none|null)$/i.test(rawStripeSecretKey) ? "" : rawStripeSecretKey;
@@ -759,7 +760,8 @@ async function listUserSplitSheets(user) {
 async function usageSummaryForUser(user) {
   const rows = await launchStore.usageRows(user);
   const splitSheets = rows.map(row=>({type:'split-sheet',status:'submitted',createdAt:row.charged_at}));
-  return buildUsageSummary(user, splitSheets);
+  const unlimited = Boolean(ownerUsageEmail && String(user?.email || "").trim().toLowerCase() === ownerUsageEmail);
+  return buildUsageSummary(user, splitSheets, new Date(), { unlimited });
 }
 
 async function requireAvailableSplitSheetUsage(user) {

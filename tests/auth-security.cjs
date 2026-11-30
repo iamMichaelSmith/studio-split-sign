@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const Database = require('better-sqlite3');
 const { createAuthService } = require('../services/auth-service');
-const { PLAN_DEFINITIONS, planForUser } = require('../services/plan-service');
+const { PLAN_DEFINITIONS, UNLIMITED_MONTHLY_SHEET_LIMIT, buildUsageSummary, planForUser } = require('../services/plan-service');
 const { validateProductionRuntime } = require('../services/runtime-config');
 
 function fixture(options = {}) {
@@ -291,4 +291,17 @@ test('launch pricing model is wired into plan definitions', () => {
   assert.equal(PLAN_DEFINITIONS.studio_pro.monthlyPriceUsdCents, 1900);
   assert.equal(PLAN_DEFINITIONS.studio_pro.annualPriceUsdCents, 19000);
   assert.equal(PLAN_DEFINITIONS.studio_pro.monthlySheetLimit, 150);
+});
+
+test('unlimited usage preserves the account plan while removing the monthly cap', () => {
+  const usage = buildUsageSummary(
+    { planKey: 'creator' },
+    [],
+    new Date('2026-11-15T12:00:00.000Z'),
+    { unlimited: true }
+  );
+  assert.equal(usage.plan.key, 'creator');
+  assert.equal(usage.limit, UNLIMITED_MONTHLY_SHEET_LIMIT);
+  assert.equal(usage.unlimited, true);
+  assert.equal(usage.canCreate, true);
 });

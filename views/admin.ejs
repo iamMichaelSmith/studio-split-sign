@@ -119,7 +119,7 @@
             <div>
               <b><%= user.displayName %></b>
               <div class="small"><%= user.email %> · <%= user.status %> · verified: <%= user.emailVerifiedAt ? 'yes' : 'no' %></div>
-              <div class="small"><%= user.usage.used %>/<%= user.usage.limit %> split sheets used in <%= user.usage.window.label %> · plan: <%= effectivePlan.name %></div>
+              <div class="small"><%= user.usage.used %>/<%= user.usage.unlimited ? 'Unlimited' : user.usage.limit %> split sheets used in <%= user.usage.window.label %> · plan: <%= effectivePlan.name %></div>
               <div class="small">
                 Source: <%= user.attribution?.firstSource || 'unknown' %>
                 <% if (user.attribution?.firstCampaign) { %> · campaign: <%= user.attribution.firstCampaign %><% } %>

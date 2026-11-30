@@ -46,6 +46,8 @@ const PLAN_DEFINITIONS = {
   }
 };
 
+const UNLIMITED_MONTHLY_SHEET_LIMIT = 2147483647;
+
 function normalizePlanKey(value) {
   const key = String(value || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
   return PLAN_DEFINITIONS[key] ? key : "free";
@@ -81,11 +83,11 @@ function isInUsageWindow(doc, window) {
   return Number.isFinite(createdAt) && createdAt >= start && createdAt < end;
 }
 
-function buildUsageSummary(user, splitSheets = [], now = new Date()) {
+function buildUsageSummary(user, splitSheets = [], now = new Date(), { unlimited = false } = {}) {
   const plan = planForUser(user);
   const window = currentUsageWindow(now);
   const used = splitSheets.filter((doc) => isBillableSplitSheet(doc) && isInUsageWindow(doc, window)).length;
-  const limit = Number(plan.monthlySheetLimit);
+  const limit = unlimited ? UNLIMITED_MONTHLY_SHEET_LIMIT : Number(plan.monthlySheetLimit);
   return {
     plan,
     window,
@@ -93,12 +95,14 @@ function buildUsageSummary(user, splitSheets = [], now = new Date()) {
     limit,
     remaining: Math.max(0, limit - used),
     percentUsed: limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 0,
-    canCreate: used < limit
+    canCreate: unlimited || used < limit,
+    unlimited
   };
 }
 
 module.exports = {
   PLAN_DEFINITIONS,
+  UNLIMITED_MONTHLY_SHEET_LIMIT,
   buildUsageSummary,
   currentUsageWindow,
   normalizePlanKey,

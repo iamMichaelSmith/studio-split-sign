@@ -24,7 +24,7 @@
       <div class="card">
         <div class="stat-label">Plan</div>
         <div class="stat-value"><%= usage.plan.name %></div>
-        <p class="small"><%= usage.used %>/<%= usage.limit %> split sheets used in <%= usage.window.label %></p>
+        <p class="small"><%= usage.used %>/<%= usage.unlimited ? 'Unlimited' : usage.limit %> split sheets used in <%= usage.window.label %></p>
         <% if (user.complimentaryActive) { %>
           <p class="small">Complimentary: <%= user.complimentaryReason %><% if (user.complimentaryNote) { %> · <%= user.complimentaryNote %><% } %></p>
         <% } %>

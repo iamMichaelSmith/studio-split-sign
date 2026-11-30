@@ -47,8 +47,8 @@
     <div class="account-summary-grid">
       <div class="card">
         <div class="stat-label">This month</div>
-        <div class="stat-value"><%= usage.used %>/<%= usage.limit %></div>
-        <p class="small"><%= usage.remaining %> split sheets remaining for <%= usage.window.label %>.</p>
+        <div class="stat-value"><%= usage.used %>/<%= usage.unlimited ? 'Unlimited' : usage.limit %></div>
+        <p class="small"><%= usage.unlimited ? `Unlimited split sheets available for ${usage.window.label}.` : `${usage.remaining} split sheets remaining for ${usage.window.label}.` %></p>
       </div>
       <div class="card">
         <div class="stat-label">Current plan</div>
