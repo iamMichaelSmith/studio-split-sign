@@ -2605,11 +2605,11 @@ app.get("/robots.txt", (req, res) => {
 });
 app.get("/sitemap.xml", publicPageLimiter, (req, res) => {
   if (!isMarketingHost(req)) return res.status(404).type("text/plain").send("Not found");
-  const staticUrls = ["/", "/pricing", "/plugin", "/blog", "/support"].map((pathname) => ({
+  const staticUrls = ["/", "/pricing", "/plugin", "/blog", "/support", "/featured"].map((pathname) => ({
     pathname,
-    lastmod: "2026-09-13",
+    lastmod: pathname === "/featured" ? "2026-11-30" : "2026-09-13",
     changefreq: pathname === "/" ? "weekly" : "monthly",
-    priority: pathname === "/" ? "1.0" : "0.8"
+    priority: pathname === "/" ? "1.0" : pathname === "/featured" ? "0.4" : "0.8"
   }));
   const blogUrls = listPosts().map((post) => ({
     pathname: `/blog/${post.slug}`,
@@ -2665,6 +2665,10 @@ app.get("/.well-known/security.txt", (req, res) => {
 app.get("/support", publicPageLimiter, (req, res) => res.render("support", {
   ...publicNavModel(),
   pluginVersionLabel,
+  socialImageUrl: socialImageUrl()
+}));
+app.get("/featured", publicPageLimiter, (req, res) => res.render("featured", {
+  ...publicNavModel(),
   socialImageUrl: socialImageUrl()
 }));
 
