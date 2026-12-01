@@ -919,3 +919,5 @@ body.premium-site::before {
   .featured-hero { padding: 72px 0 40px; }
   .featured-item { flex-direction: column; align-items: flex-start; gap: 16px; }
 }
+
+.home-featured-on{text-align:center;padding:18px 16px 6px;font-size:.85rem;opacity:.75}.home-featured-on a{color:inherit;text-decoration:underline}
