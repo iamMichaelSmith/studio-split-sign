@@ -125,8 +125,66 @@ body.premium-site {
   letter-spacing: -.065em;
 }
 .hero-copy h1 span, .store-hero h1 span, .journal-hero h1 span { color: var(--bm-taupe); font-weight: 400; }
-.hero-lede { max-width: 650px; color: var(--bm-sand); font-size: 19px; line-height: 1.65; }
-.hero-actions { display: flex; align-items: center; gap: 12px; margin-top: 34px; flex-wrap: wrap; }
+.hero-lede { max-width: 650px; color: var(--bm-sand); font-size: 19px; line-height: 1.65; margin-top: 28px; }
+.hero-explainer-video { margin-top: 8px; max-width: 100%; }
+.hero-explainer-video h2 {
+  margin: 0 0 14px;
+  max-width: 34ch;
+  color: var(--bm-ivory);
+  font-size: clamp(22px, 2.4vw, 30px);
+  line-height: 1.15;
+  letter-spacing: -.035em;
+  font-weight: 700;
+}
+.hero-video-caption {
+  margin: 0 0 18px;
+  max-width: 62ch;
+  color: var(--bm-taupe);
+  font-size: 15px;
+  line-height: 1.65;
+}
+.hero-explainer-player {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 1px solid rgba(255, 195, 137, .42);
+  border-radius: 14px;
+  background: #120c09;
+  box-shadow: 0 24px 60px rgba(8, 4, 2, .45);
+}
+.hero-video-transcript {
+  margin-top: 14px;
+  border: 1px solid var(--bm-line);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, .14);
+}
+.hero-video-transcript summary {
+  padding: 14px 16px;
+  color: var(--bm-ivory);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+  list-style: none;
+}
+.hero-video-transcript summary::-webkit-details-marker { display: none; }
+.hero-video-transcript summary::after {
+  content: "+";
+  float: right;
+  color: var(--bm-marigold);
+  font-weight: 800;
+}
+.hero-video-transcript[open] summary::after { content: "−"; }
+.hero-video-transcript p {
+  margin: 0;
+  padding: 0 16px 14px;
+  color: var(--bm-taupe);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.hero-video-transcript p + p { padding-top: 10px; }
+.hero-actions { display: flex; align-items: center; gap: 12px; margin-top: 26px; flex-wrap: wrap; }
 .hero-actions.centered { justify-content: center; }
 .hero-proof { display: flex; flex-wrap: wrap; gap: 10px 20px; margin-top: 30px; color: #c8b9aa; font-size: 11px; letter-spacing: .025em; }
 .hero-proof span::first-letter { color: var(--bm-green); }
@@ -523,6 +581,7 @@ body.premium-site {
 @media (max-width: 980px) {
   .site-nav nav { display: none; }
   .premium-hero, .store-hero { grid-template-columns: 1fr; min-height: auto; }
+  .hero-explainer-video h2 { max-width: none; }
   .hero-product { max-width: 680px; }
   .statement-grid, .section-heading, .rights-grid, .plugin-showcase, .remote-grid, .requirements-grid, .reputation-heading { grid-template-columns: 1fr; gap: 50px; }
   .workflow-grid, .editorial-grid { grid-template-columns: 1fr; }
