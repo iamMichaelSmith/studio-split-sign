@@ -2,6 +2,7 @@
   require("dotenv").config();
 } catch {}
 const express = require("express");
+const compression = require("compression");
 const { rateLimit } = require("express-rate-limit");
 const session = require("express-session");
 const path = require("path");
@@ -11,6 +12,7 @@ const Stripe = require("stripe");
 const nodemailer = require("nodemailer");
 const PDFDocument = require("pdfkit");
 const { S3Client, PutObjectCommand, GetObjectCommand, HeadBucketCommand } = require("@aws-sdk/client-s3");
+const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 const { SESv2Client, SendEmailCommand, ListEmailIdentitiesCommand } = require("@aws-sdk/client-sesv2");
 const { RedisStore } = require("connect-redis");
 const { RedisStore: RateLimitRedisStore } = require("rate-limit-redis");
@@ -179,11 +181,17 @@ if (sessionStoreMode === "redis") {
   });
 }
 
-if (pdfStorageMode === "s3") {
-  if (!s3Bucket) {
-    throw new Error("PDF_STORAGE=s3 requires S3_BUCKET");
-  }
+const s3Needed = pdfStorageMode === "s3"
+  || Boolean(pluginDownloadBucket && pluginDownloadKey)
+  || Boolean(macPluginDownloadBucket && macPluginDownloadKey);
+if (pdfStorageMode === "s3" && !s3Bucket) {
+  throw new Error("PDF_STORAGE=s3 requires S3_BUCKET");
+}
+if (s3Needed) {
   s3Client = new S3Client({ region: s3Region });
+}
+if (sessionStoreMode === "memory" && productionRuntime) {
+  console.warn("SESSION_STORE=memory in production: web sessions stay on each ECS task. Use ALB sticky sessions or keep a single task, or set SESSION_STORE=redis.");
 }
 
 const stripeClient = stripeSecretKey ? new Stripe(stripeSecretKey) : null;
@@ -195,6 +203,10 @@ if (trustProxy) {
   app.set("trust proxy", 1);
 }
 app.use("/api/stripe/webhook", express.raw({ type: "application/json", limit: "2mb" }));
+app.use(compression({
+  threshold: 1024,
+  brotli: { enabled: true, zlib: {} }
+}));
 app.use(express.urlencoded({ limit: "10mb", extended: true }));
 app.use(express.json({ limit: "10mb" }));
 app.use((req, res, next) => {
@@ -228,12 +240,18 @@ app.use((req, res, next) => {
   if (req.secure || trustProxy) {
     res.setHeader("Strict-Transport-Security", "max-age=15552000; includeSubDomains");
   }
-  if (req.path.startsWith("/account") || req.path.startsWith("/admin") || req.path.startsWith("/split-sheet") || req.path.startsWith("/api/")) {
+  // Exact private app routes only — do not match public assets like /split-sheet-studio-logo.png
+  if (
+    req.path === "/account" || req.path.startsWith("/account/")
+    || req.path === "/admin" || req.path.startsWith("/admin/")
+    || req.path === "/split-sheet" || req.path.startsWith("/split-sheet/")
+    || req.path.startsWith("/api/")
+  ) {
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Robots-Tag", "noindex, nofollow");
   }
   res.on("finish", () => {
-    if (req.path.startsWith("/style") || req.path.startsWith("/premium") || req.path.match(/\.(png|jpg|jpeg|svg|ico|woff2?)$/i)) return;
+    if (req.path.startsWith("/style") || req.path.startsWith("/premium") || req.path.match(/\.(png|jpe?g|gif|webp|avif|svg|ico|woff2?|css|js|mp4)$/i)) return;
     console.log(JSON.stringify({
       event: "http_request",
       requestId,
@@ -246,8 +264,28 @@ app.use((req, res, next) => {
   });
   next();
 });
-app.use(express.static(path.join(__dirname, "public")));
-app.use("/vendor/signature_pad", express.static(path.join(__dirname, "node_modules", "signature_pad", "dist")));
+const staticAssetMaxAgeMs = productionRuntime ? 1000 * 60 * 60 * 24 * 30 : 0;
+app.use(express.static(path.join(__dirname, "public"), {
+  etag: true,
+  lastModified: true,
+  maxAge: staticAssetMaxAgeMs,
+  setHeaders(res, filePath) {
+    if (/\.(?:avif|webp|png|jpe?g|gif|svg|ico|woff2?|mp4)$/i.test(filePath)) {
+      res.setHeader("Cache-Control", productionRuntime
+        ? "public, max-age=31536000, immutable"
+        : "public, max-age=0");
+      return;
+    }
+    if (/\.(?:css|js)$/i.test(filePath)) {
+      res.setHeader("Cache-Control", productionRuntime
+        ? "public, max-age=86400, must-revalidate"
+        : "public, max-age=0");
+    }
+  }
+}));
+app.use("/vendor/signature_pad", express.static(path.join(__dirname, "node_modules", "signature_pad", "dist"), {
+  maxAge: staticAssetMaxAgeMs
+}));
 app.use(session({
   name: "sss.sid",
   store: redisStore || undefined,
@@ -1783,6 +1821,18 @@ async function fulfillPluginCheckoutSession(session) {
   return purchase;
 }
 
+async function redirectToPresignedPluginDownload({ bucket, key, filename }) {
+  if (!s3Client || !bucket || !key) return false;
+  const expiresIn = Math.max(60, Number(process.env.PLUGIN_DOWNLOAD_PRESIGN_SECONDS || 300));
+  const command = new GetObjectCommand({
+    Bucket: bucket,
+    Key: key,
+    ResponseContentDisposition: `attachment; filename="${filename || path.basename(key)}"`
+  });
+  const url = await getSignedUrl(s3Client, command, { expiresIn });
+  return url;
+}
+
 async function sendPluginInstaller(res) {
   if (pluginDownloadUrl) {
     return res.redirect(302, pluginDownloadUrl);
@@ -1794,17 +1844,15 @@ async function sendPluginInstaller(res) {
 
   if (s3Client && pluginDownloadBucket && pluginDownloadKey) {
     try {
-      const object = await s3Client.send(new GetObjectCommand({
-        Bucket: pluginDownloadBucket,
-        Key: pluginDownloadKey
-      }));
-      res.setHeader("Content-Type", object.ContentType || "application/octet-stream");
-      res.setHeader("Content-Disposition", `attachment; filename="${path.basename(pluginDownloadKey)}"`);
-      if (object.ContentLength) {
-        res.setHeader("Content-Length", String(object.ContentLength));
+      const url = await redirectToPresignedPluginDownload({
+        bucket: pluginDownloadBucket,
+        key: pluginDownloadKey,
+        filename: path.basename(pluginDownloadKey)
+      });
+      if (url) {
+        res.setHeader("Cache-Control", "no-store");
+        return res.redirect(302, url);
       }
-      object.Body.pipe(res);
-      return;
     } catch (error) {
       console.error("Plugin installer delivery failed:", error.message || error);
     }
@@ -1842,17 +1890,15 @@ async function sendMacPluginInstaller(res) {
 
   if (s3Client && macPluginDownloadBucket && macPluginDownloadKey) {
     try {
-      const object = await s3Client.send(new GetObjectCommand({
-        Bucket: macPluginDownloadBucket,
-        Key: macPluginDownloadKey
-      }));
-      res.setHeader("Content-Type", object.ContentType || "application/octet-stream");
-      res.setHeader("Content-Disposition", `attachment; filename="${path.basename(macPluginDownloadKey)}"`);
-      if (object.ContentLength) {
-        res.setHeader("Content-Length", String(object.ContentLength));
+      const url = await redirectToPresignedPluginDownload({
+        bucket: macPluginDownloadBucket,
+        key: macPluginDownloadKey,
+        filename: path.basename(macPluginDownloadKey)
+      });
+      if (url) {
+        res.setHeader("Cache-Control", "no-store");
+        return res.redirect(302, url);
       }
-      object.Body.pipe(res);
-      return;
     } catch (error) {
       console.error("Mac plugin installer delivery failed:", error.message || error);
     }
@@ -2135,8 +2181,8 @@ async function attachWebUser(req, res, next) {
   try {
     if (req.session?.userId) {
       const user = await authService.getUserById(req.session.userId);
+      // Web sessions may continue before email verification; signing invites and API tokens still require it.
       if (user?.status === "active"
-          && (!requireEmailVerification || user.emailVerifiedAt)
           && (req.session.passwordChangedAt || null) === (user.passwordChangedAt || null)) {
         req.webUser = user;
         res.locals.webUser = user;
@@ -2156,6 +2202,20 @@ function safeRedirectPath(value, fallback = "/account") {
   const candidate = String(value || "").trim();
   if (!candidate || !candidate.startsWith("/") || candidate.startsWith("//") || /[\\\x00-\x20]/.test(candidate)) return fallback;
   return candidate;
+}
+
+function defaultPostAuthPath(value, fallback = "/split-sheet") {
+  return safeRedirectPath(value, fallback);
+}
+
+function isSigningInvitePath(pathname) {
+  return Boolean(/^\/split-sheet\/sign\/[^/?]+\/[^/?]+$/.exec(String(pathname || "")));
+}
+
+async function establishWebSession(req, user) {
+  await new Promise((resolve, reject) => req.session.regenerate((error) => error ? reject(error) : resolve()));
+  req.session.userId = user.id;
+  req.session.passwordChangedAt = user.passwordChangedAt || null;
 }
 
 function oauthRedirectUri(providerKey) {
@@ -2287,13 +2347,26 @@ function requireSignerAccount(req, res, signer) {
     res.redirect(`/signup?next=${encodeURIComponent(req.originalUrl)}`);
     return true;
   }
-  if (!req.webUser.emailVerifiedAt || String(req.webUser.email).trim().toLowerCase() !== String(signer.email).trim().toLowerCase()) {
+  const signedInEmail = String(req.webUser.email).trim().toLowerCase();
+  const invitedEmail = String(signer.email).trim().toLowerCase();
+  if (signedInEmail !== invitedEmail) {
     res.status(403).render("auth-message", {
       title: "Use your invited account",
       message: `Sign in with a verified account for ${signer.email} to complete this split sheet.`,
       details: "This keeps your signature and saved split sheet connected to the correct account. Sign out of your current account first if needed.",
       actionHref: `/login?next=${encodeURIComponent(req.originalUrl)}`,
       actionLabel: "Sign in with invited email",
+      debugLink: null
+    });
+    return true;
+  }
+  if (!req.webUser.emailVerifiedAt) {
+    res.status(403).render("auth-message", {
+      title: "Verify your email to sign",
+      message: `Confirm ${signer.email} before signing this split sheet.`,
+      details: "We already sent a verification link. After you verify, you will return here to finish signing. Creating sheets on the free plan does not require verification first.",
+      actionHref: req.originalUrl,
+      actionLabel: "I verified — continue signing",
       debugLink: null
     });
     return true;
@@ -2594,7 +2667,7 @@ app.use(attachWebUser);
 app.use((req, res, next) => {
   res.locals.pdfDownloadPath = pdfDownloadPath;
   res.locals.pdfViewPath = pdfViewPath;
-  res.locals.signupNext = safeRedirectPath(req.body?.next || req.query.next || req.session.signupNext);
+  res.locals.signupNext = defaultPostAuthPath(req.body?.next || req.query.next || req.session.signupNext, "/split-sheet");
   if(req.path === '/signup' && req.query.next) req.session.signupNext=res.locals.signupNext;
   next();
 });
@@ -2606,9 +2679,9 @@ app.get("/robots.txt", (req, res) => {
 });
 app.get("/sitemap.xml", publicPageLimiter, (req, res) => {
   if (!isMarketingHost(req)) return res.status(404).type("text/plain").send("Not found");
-  const staticUrls = ["/", "/pricing", "/plugin", "/blog", "/support", "/featured"].map((pathname) => ({
+  const staticUrls = ["/", "/pricing", "/plugin", "/blog", "/support", "/about", "/contact", "/featured"].map((pathname) => ({
     pathname,
-    lastmod: pathname === "/featured" ? "2026-11-30" : "2026-09-13",
+    lastmod: ["/about", "/contact", "/featured"].includes(pathname) ? "2026-12-04" : "2026-09-13",
     changefreq: pathname === "/" ? "weekly" : "monthly",
     priority: pathname === "/" ? "1.0" : pathname === "/featured" ? "0.4" : "0.8"
   }));
@@ -2651,6 +2724,8 @@ app.get("/llms.txt", publicPageLimiter, (req, res) => {
     `- Blog: ${marketingSiteUrl("/blog")}`,
     `- Windows plugin downloads: ${marketingSiteUrl("/plugin")}`,
     `- Support: ${marketingSiteUrl("/support")}`,
+    `- About: ${marketingSiteUrl("/about")}`,
+    `- Contact: ${marketingSiteUrl("/contact")}`,
     "",
     "## Blog Guides",
     ...posts.map((post) => `- ${post.title}: ${marketingSiteUrl(`/blog/${post.slug}`)} - ${post.excerpt}`),
@@ -2666,6 +2741,14 @@ app.get("/.well-known/security.txt", (req, res) => {
 app.get("/support", publicPageLimiter, (req, res) => res.render("support", {
   ...publicNavModel(),
   pluginVersionLabel,
+  socialImageUrl: socialImageUrl()
+}));
+app.get("/about", publicPageLimiter, (req, res) => res.render("about", {
+  ...publicNavModel(),
+  socialImageUrl: socialImageUrl()
+}));
+app.get("/contact", publicPageLimiter, (req, res) => res.render("contact", {
+  ...publicNavModel(),
   socialImageUrl: socialImageUrl()
 }));
 app.get("/featured", publicPageLimiter, (req, res) => res.render("featured", {
@@ -2744,10 +2827,18 @@ app.get("/beta", publicPageLimiter, (req, res) => {
 });
 
 app.get("/plugin", publicPageLimiter, (req, res) => {
+  const canDownloadPlugin = Boolean(req.webUser && planForUser(req.webUser).key !== "free");
   return res.render("beta", {
     ...publicNavModel(),
     pluginVersionLabel,
     installerUrl: `${baseUrl}/downloads/plugin/latest`,
+    canDownloadPlugin,
+    downloadCtaHref: canDownloadPlugin
+      ? `${baseUrl}/downloads/plugin/latest`
+      : (req.webUser ? `${baseUrl}/account?tab=plans` : `${baseUrl}/signup?next=${encodeURIComponent("/account?tab=plans")}`),
+    downloadCtaLabel: canDownloadPlugin
+      ? "Download Windows installer →"
+      : (req.webUser ? "Upgrade to download →" : "Create account to get the plugin →"),
     appHealthUrl: `${baseUrl}/health`,
     apiReadyUrl: `${baseUrl}/api/ready`,
     socialImageUrl: socialImageUrl()
@@ -3325,24 +3416,21 @@ app.get("/api/account/usage", requireApiAuth, authenticatedApiLimiter, async (re
 app.get("/login", publicPageLimiter, (req, res) => res.render("auth-login", {
   error: null,
   values: { email: "" },
-  next: safeRedirectPath(req.query.next || req.session.signupNext, "/account"),
+  next: defaultPostAuthPath(req.query.next || req.session.signupNext, "/account"),
   signupUrl: `${baseUrl}/signup`,
   forgotPasswordUrl: `${baseUrl}/forgot-password`,
   oauthProviders: oauthUiProviders(),
   supportEmail
 }));
 app.post("/login", loginLimiter, async (req, res) => {
-  const next = safeRedirectPath(req.body.next || req.session.signupNext, "/account");
+  const next = defaultPostAuthPath(req.body.next || req.session.signupNext, "/account");
   try {
-    const result = await authService.createSession({
+    const user = await authService.authenticateWebUser({
       email: req.body.email,
-      password: req.body.password,
-      ip: requestIp(req),
-      userAgent: req.headers["user-agent"]
+      password: req.body.password
     });
-    await new Promise((resolve, reject) => req.session.regenerate((error) => error ? reject(error) : resolve()));
-    req.session.userId = result.user.id;
-    req.session.passwordChangedAt = result.user.passwordChangedAt || null;
+    await establishWebSession(req, user);
+    clearLoginFailures(req);
     return res.redirect(next);
   } catch (error) {
     if (error instanceof ApiAuthError) {
@@ -3370,7 +3458,7 @@ app.post("/login", loginLimiter, async (req, res) => {
 });
 app.get("/auth/:provider", publicPageLimiter, (req, res) => {
   const providerKey = String(req.params.provider || "").toLowerCase();
-  const next = safeRedirectPath(req.query.next, "/account");
+  const next = defaultPostAuthPath(req.query.next, "/split-sheet");
   try {
     const provider = oauthProvider(providerKey);
     const state = randomToken(24);
@@ -3401,7 +3489,7 @@ async function handleOAuthCallback(req, res) {
   const code = String(req.query.code || req.body.code || "").trim();
   const state = String(req.query.state || req.body.state || "").trim();
   const stored = req.session.oauth || {};
-  const next = safeRedirectPath(stored.next, "/account");
+  const requestedNext = stored.next;
 
   try {
     if (!code || !state || stored.provider !== providerKey || stored.state !== state) {
@@ -3434,16 +3522,15 @@ async function handleOAuthCallback(req, res) {
       ip: requestIp(req),
       userAgent: req.headers["user-agent"] || ""
     });
+    const next = defaultPostAuthPath(requestedNext, existing ? "/account" : "/split-sheet");
     if (!existing) await enrollSignupJourney(user, next);
-    await new Promise((resolve, reject) => req.session.regenerate((error) => error ? reject(error) : resolve()));
-    req.session.userId = user.id;
-    req.session.passwordChangedAt = user.passwordChangedAt || null;
+    await establishWebSession(req, user);
     clearLoginFailures(req);
     return res.redirect(next);
   } catch (error) {
     delete req.session.oauth;
     console.error("OAuth callback failed:", error.message || error);
-    return oauthError(res, error, next);
+    return oauthError(res, error, defaultPostAuthPath(requestedNext, "/account"));
   }
 }
 app.get("/auth/:provider/callback", publicPageLimiter, handleOAuthCallback);
@@ -3633,11 +3720,12 @@ app.post("/signup", registerLimiter, async (req, res) => {
       userAgent: req.headers["user-agent"],
       attribution
     });
+    const nextPath = defaultPostAuthPath(res.locals.signupNext, "/split-sheet");
     const verificationEmail = await sendVerificationEmail({
       user: result.user,
       token: result.verificationToken,
       expiresAt: result.verificationExpiresAt,
-      next: res.locals.signupNext
+      next: nextPath
     });
     await contactService.recordContact({
       email: result.user.email,
@@ -3647,17 +3735,22 @@ app.post("/signup", registerLimiter, async (req, res) => {
       ip: requestIp(req),
       userAgent: req.headers["user-agent"] || ""
     });
-    await enrollSignupJourney(result.user, res.locals.signupNext);
-    return res.render("auth-message", {
-      title: "Account created",
-      message: `We created your account for ${result.user.email}. Check your inbox for the verification link.`,
-      details: verificationEmail.ok
-        ? "Verification email sent."
-        : `Verification email status: ${verificationEmail.reason || "not_sent"}.`,
-      actionHref: `/login?next=${encodeURIComponent(res.locals.signupNext)}`,
-      actionLabel: "Sign in",
-      debugLink: authDebugTokens ? verificationEmail.verifyUrl : null
-    });
+    await enrollSignupJourney(result.user, nextPath);
+    await establishWebSession(req, result.user);
+    // Signing invites still require email ownership proof; other new users go straight to the tool.
+    if (isSigningInvitePath(nextPath)) {
+      return res.render("auth-message", {
+        title: "Account created",
+        message: `You're signed in as ${result.user.email}. Verify your email to finish signing this split sheet.`,
+        details: verificationEmail.ok
+          ? "Verification email sent. After you confirm, you can continue signing without signing in again."
+          : `Verification email status: ${verificationEmail.reason || "not_sent"}.`,
+        actionHref: nextPath,
+        actionLabel: "Continue to signing page",
+        debugLink: authDebugTokens ? verificationEmail.verifyUrl : null
+      });
+    }
+    return res.redirect(303, nextPath);
   } catch (error) {
     if (error instanceof ApiAuthError) {
       return res.status(error.statusCode).render("auth-signup", {
@@ -3778,6 +3871,7 @@ app.post("/reset-password", async (req, res) => {
 app.get("/verify-email", publicPageLimiter, async (req, res) => {
   try {
     const token = String(req.query.token || "");
+    const nextPath = defaultPostAuthPath(req.query.next || res.locals.signupNext, "/split-sheet");
     if (!token) {
       return res.status(400).render("auth-message", {
         title: "Verification link missing",
@@ -3790,14 +3884,8 @@ app.get("/verify-email", publicPageLimiter, async (req, res) => {
     }
     const result = await authService.verifyEmailToken(token);
     await emailJourneyService.activate(result.user.id);
-    return res.render("auth-message", {
-      title: "Email verified",
-      message: `${result.user.email} is now verified.`,
-      details: "Sign in to continue where you left off.",
-      actionHref: `/login?next=${encodeURIComponent(res.locals.signupNext)}`,
-      actionLabel: "Sign in",
-      debugLink: null
-    });
+    await establishWebSession(req, result.user);
+    return res.redirect(303, nextPath);
   } catch (error) {
     const message = error instanceof ApiAuthError ? error.message : "Unexpected server error while verifying email.";
     if (!(error instanceof ApiAuthError)) {

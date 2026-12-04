@@ -20,6 +20,10 @@ Logic Pro does not load VST3 plug-ins. Split Sheet Studio therefore builds an Au
 - `Developer ID Application` and `Developer ID Installer` certificates
 - a notarization credential stored with `xcrun notarytool store-credentials`
 
+## CI unsigned build
+
+`.github/workflows/macos-plugin.yml` runs on `macos-latest` for `vst/**` changes. It builds the AU, VST3, and Standalone with `build-macos.sh` (unsigned), installs for the runner user, then attempts `auval -v aufx Ssst Bmss` and pluginval on the VST3. Notarization is intentionally skipped until an Apple Developer account is available.
+
 ## Local beta build
 
 ```bash

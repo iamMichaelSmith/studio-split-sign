@@ -127,6 +127,17 @@ test(`isolated HTTP release security and remote signing (${process.env.RELEASE_T
     assert.equal(admin.headers.get('location'), '/admin/login');
   });
 
+  await suite.test('web signup signs the user in and sends them to the split-sheet tool', async () => {
+    const email = 'first-sheet@example.test';
+    const response = await form('/signup', { email, password, displayName: 'First Sheet', next: '/split-sheet' });
+    assert.equal(response.status, 303);
+    assert.equal(response.headers.get('location'), '/split-sheet');
+    const cookie = response.headers.get('set-cookie').split(';')[0];
+    const tool = await fetch(app.baseUrl + '/split-sheet', { headers: { cookie }, redirect: 'manual' });
+    assert.equal(tool.status, 200);
+    await json('/api/auth/login', { method: 'POST', body: { email, password }, status: 403 });
+  });
+
   await suite.test('writer totals are enforced and drafts are private', async () => {
     const payload = splitPayload('Midnight Signal');
     for (const writerShare of [49, 51]) {
@@ -173,13 +184,13 @@ test(`isolated HTTP release security and remote signing (${process.env.RELEASE_T
       assert.ok(signupHtml.includes(contributor.email));
       const signupResult = await form('/signup', { email: contributor.email, password, displayName: contributor.legalName, next });
       assert.equal(signupResult.status, 200);
+      assert.ok((await signupResult.text()).includes('Verify your email to finish signing'));
       const verificationToken = emailToken(mail.messages.at(-1), 'verify-email');
       // Continue in a fresh browser session, as when the email opens another browser.
-      const verified = await fetch(app.baseUrl + `/verify-email?token=${verificationToken}&next=${encodeURIComponent(next)}`);
-      assert.ok((await verified.text()).includes(`/login?next=${encodeURIComponent(next)}`));
-      const signedIn = await form('/login', { email: contributor.email, password, next });
-      assert.equal(signedIn.headers.get('location'), next);
-      contributorCookies[index] = signedIn.headers.get('set-cookie').split(';')[0];
+      const verified = await fetch(app.baseUrl + `/verify-email?token=${verificationToken}&next=${encodeURIComponent(next)}`, { redirect: 'manual' });
+      assert.equal(verified.status, 303);
+      assert.equal(verified.headers.get('location'), next);
+      contributorCookies[index] = verified.headers.get('set-cookie').split(';')[0];
       assert.equal((await login(contributor.email)).user.planKey, 'free');
     }
     const wrongAccount = await form(signRoute(tokens[0]), signerForm('Avery Stone', { agreeToSplits: 'yes' }), browserCookie);
