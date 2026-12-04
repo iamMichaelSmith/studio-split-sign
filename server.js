@@ -220,6 +220,7 @@ app.use((req, res, next) => {
     "form-action 'self' https://checkout.stripe.com https://billing.stripe.com",
     "frame-ancestors 'none'",
     "img-src 'self' data: blob:",
+    "media-src 'self'",
     "object-src 'none'",
     `script-src 'self' 'nonce-${res.locals.cspNonce}' https://www.googletagmanager.com`,
     "style-src 'self' 'unsafe-inline'"

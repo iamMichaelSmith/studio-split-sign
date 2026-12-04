@@ -31,6 +31,26 @@
     "brand": { "@type": "Brand", "name": "Blak Marigold Studio" }
   }
   </script>
+  <script nonce="<%= cspNonce %>" type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "Music Split Sheet Explained: Lock the Split with Split Sheet Studio",
+    "description": "Split Sheet Studio is a Windows VST3 plugin and standalone app for artists, producers, songwriters and studios. Add the song, add every contributor with writer, publisher and master percentages, and review and send. Each total equals exactly 100 percent. Collect signatures in the room or by secure email link. Built in a working studio in Manor, Texas. Start free with three split sheets every month.",
+    "thumbnailUrl": "https://splitsheetstudio.com/explainer-v3-poster.webp",
+    "uploadDate": "2026-12-04",
+    "duration": "PT1M1S",
+    "contentUrl": "https://splitsheetstudio.com/explainer-v3-trimmed.mp4",
+    "embedUrl": "https://splitsheetstudio.com/",
+    "inLanguage": "en-US",
+    "publisher": {
+      "@type": "Organization",
+      "name": "Split Sheet Studio",
+      "url": "https://splitsheetstudio.com"
+    },
+    "transcript": "A music split sheet answers one question before anyone leaves the studio: who owns this song? Skip it, and nobody agrees on the percentages. Royalties show up late. A song can get blocked from licensing. And good friends stop talking over money. Split Sheet Studio fixes that inside your DAW, with a Windows VST3 plugin and a standalone app. Step one, Song. Add the title and the details of what you made. Step two, Contributors. Add every writer, producer and artist, then set writer, publisher and master shares. Each one has to total exactly one hundred percent. Step three, Review and Send. Collect signatures in the room, or by secure email link. Everyone gets the same final PDF. Lock the split. Keep the momentum. Start free at splitsheetstudio.com. Three split sheets a month, on the house."
+  }
+  </script>
   <link rel="stylesheet" href="/plugin-skins.css">
 </head>
 <body class="premium-site">
@@ -41,11 +61,25 @@
         <div class="hero-copy">
           <div class="eyebrow"><span class="eyebrow-dot"></span> Studio paperwork, without leaving the session</div>
           <h1>Lock the split.<br><span>Keep the momentum.</span></h1>
-          <p class="hero-lede">Capture composition and master ownership, collect every signature, and deliver the final record before the session turns into an email chase.</p>
+          <section class="hero-explainer-video" aria-labelledby="hero-explainer-title">
+            <h2 id="hero-explainer-title">Music Split Sheet Explained: Lock the Split with Split Sheet Studio</h2>
+            <p class="hero-video-caption">Split Sheet Studio is a Windows VST3 plugin and standalone app for artists, producers, songwriters and studios. Add the song, add every contributor with writer, publisher and master percentages, and review and send. Each total equals exactly 100 percent. Collect signatures in the room or by secure email link. Built in a working studio in Manor, Texas. Start free with three split sheets every month.</p>
+            <video class="hero-explainer-player" controls playsinline preload="metadata" width="1280" height="720" poster="/explainer-v3-poster.webp">
+              <source src="/explainer-v3-trimmed.mp4" type="video/mp4">
+              Your browser does not support HTML5 video. <a href="/explainer-v3-trimmed.mp4">Download the explainer video</a>.
+            </video>
+            <details class="hero-video-transcript">
+              <summary>Transcript</summary>
+              <p>A music split sheet answers one question before anyone leaves the studio: who owns this song? Skip it, and nobody agrees on the percentages. Royalties show up late. A song can get blocked from licensing. And good friends stop talking over money.</p>
+              <p>Split Sheet Studio fixes that inside your DAW, with a Windows VST3 plugin and a standalone app. Step one, Song. Add the title and the details of what you made. Step two, Contributors. Add every writer, producer and artist, then set writer, publisher and master shares. Each one has to total exactly one hundred percent. Step three, Review and Send. Collect signatures in the room, or by secure email link. Everyone gets the same final PDF.</p>
+              <p>Lock the split. Keep the momentum. Start free at splitsheetstudio.com. Three split sheets a month, on the house.</p>
+            </details>
+          </section>
           <div class="hero-actions">
-            <a class="premium-button premium-button-primary" href="<%= signupUrl %>">Create a free account <span aria-hidden="true">→</span></a>
+            <a class="premium-button premium-button-primary" href="<%= signupUrl %>">Start free <span aria-hidden="true">→</span></a>
             <a class="premium-button premium-button-ghost" href="#plugin">Explore the plugin</a>
           </div>
+          <p class="hero-lede">Capture composition and master ownership, collect every signature, and deliver the final record before the session turns into an email chase.</p>
           <div class="hero-proof" aria-label="Product highlights"><span>✓ Built in a working studio</span><span>✓ Remote or in-session signing</span><span>✓ Final PDF for every signer</span></div>
         </div>
         <div class="hero-product hero-vst-preview" aria-label="Split Sheet Studio plugin contributor screen">
