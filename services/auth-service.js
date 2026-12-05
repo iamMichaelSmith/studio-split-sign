@@ -1192,7 +1192,7 @@ function createAuthService({
     };
   }
 
-  async function authenticateUser({ email, password }) {
+  async function authenticateUser({ email, password, enforceEmailVerification = requireEmailVerification }) {
     await bootstrapReady;
     await cleanupState();
     const normalizedEmail = normalizeEmail(email);
@@ -1206,7 +1206,7 @@ function createAuthService({
     if (!row || row.status !== "active" || !verifyPassword(normalizedPassword, row.password_hash)) {
       throw new ApiAuthError("Invalid credentials.", 401);
     }
-    if (requireEmailVerification && !row.email_verified_at) {
+    if (enforceEmailVerification && !row.email_verified_at) {
       throw new ApiAuthError("Please verify your email before signing in.", 403);
     }
 
@@ -1294,6 +1294,10 @@ function createAuthService({
       return adapter.listComplimentaryGrants();
     },
     registerUser,
+    async authenticateWebUser({ email, password }) {
+      // Browser cookie sessions may start before email verification; API tokens stay gated.
+      return authenticateUser({ email, password, enforceEmailVerification: false });
+    },
     async createSession({ email, password, ip, userAgent }) {
       const user = await authenticateUser({ email, password });
       return {

@@ -1,0 +1,76 @@
+name: macos-plugin
+
+on:
+  push:
+    paths:
+      - "vst/**"
+      - ".github/workflows/macos-plugin.yml"
+  pull_request:
+    paths:
+      - "vst/**"
+      - ".github/workflows/macos-plugin.yml"
+  workflow_dispatch:
+
+jobs:
+  build-au-vst3:
+    runs-on: macos-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install CMake
+        run: |
+          brew update
+          brew install cmake ninja
+          cmake --version
+
+      - name: Build unsigned macOS AU, VST3, and Standalone
+        working-directory: vst
+        env:
+          CONFIGURATION: Release
+          MACOSX_DEPLOYMENT_TARGET: "12.0"
+          INSTALL_AFTER_BUILD: "1"
+        run: |
+          chmod +x build-macos.sh package-macos.sh
+          ./build-macos.sh
+
+      - name: Locate artefacts
+        id: artefacts
+        working-directory: vst
+        run: |
+          AU_PATH="$PWD/build-macos/SplitSheetStudio_artefacts/Release/AU/Split Sheet Studio.component"
+          VST3_PATH="$PWD/build-macos/SplitSheetStudio_artefacts/Release/VST3/Split Sheet Studio.vst3"
+          echo "au_path=$AU_PATH" >> "$GITHUB_OUTPUT"
+          echo "vst3_path=$VST3_PATH" >> "$GITHUB_OUTPUT"
+          ls -la "$AU_PATH" "$VST3_PATH"
+
+      - name: Validate Audio Unit with auval
+        run: |
+          killall -9 AudioComponentRegistrar 2>/dev/null || true
+          # Give the registrar a moment after install.
+          sleep 3
+          auval -v aufx Ssst Bmss
+
+      - name: Install pluginval
+        run: |
+          curl -L "https://github.com/Tracktion/pluginval/releases/download/v1.0.3/pluginval_macOS.zip" -o pluginval.zip
+          unzip -o pluginval.zip
+          chmod +x pluginval.app/Contents/MacOS/pluginval || chmod +x pluginval
+
+      - name: Validate VST3 with pluginval
+        run: |
+          PLUGINVAL="./pluginval.app/Contents/MacOS/pluginval"
+          if [[ ! -x "$PLUGINVAL" ]]; then PLUGINVAL="./pluginval"; fi
+          "$PLUGINVAL" --validate-in-process --strictness-level 5 --timeout-ms 120000 \
+            "${{ steps.artefacts.outputs.vst3_path }}"
+
+      - name: Upload unsigned macOS artefacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-plugin-unsigned
+          path: |
+            vst/build-macos/SplitSheetStudio_artefacts/Release/AU/**
+            vst/build-macos/SplitSheetStudio_artefacts/Release/VST3/**
+            vst/build-macos/SplitSheetStudio_artefacts/Release/Standalone/**
+          if-no-files-found: warn

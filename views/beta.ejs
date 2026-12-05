@@ -19,8 +19,8 @@
         <h1>Get Split Sheet Studio<br><span>inside your DAW.</span></h1>
         <p class="hero-lede">Install the Windows plugin, sign in with your hosted account, create a split sheet, send remote signature links, and confirm the final PDF delivery.</p>
         <div class="hero-actions">
-          <a class="premium-button premium-button-primary" href="#windows-download">Download plugin</a>
-          <a class="premium-button premium-button-ghost" href="<%= appUrl %>/signup">Create account</a>
+          <a class="premium-button premium-button-primary" href="<%= canDownloadPlugin ? '#windows-download' : downloadCtaHref %>"><%= canDownloadPlugin ? 'Download plugin' : (typeof webUser !== 'undefined' && webUser ? 'Upgrade to download' : 'Get Creator to download') %></a>
+          <a class="premium-button premium-button-ghost" href="<%= canDownloadPlugin ? pricingUrl : signupUrl %>"><%= canDownloadPlugin ? 'Compare plans' : 'Create account' %></a>
         </div>
       </div>
       <aside class="purchase-card">
@@ -44,12 +44,13 @@
         <p>Close your DAW before installing because audio hosts can lock the VST3 file while it is loaded.</p>
       </div>
       <div class="feature-list-grid">
-        <div><span>01</span><h3>Download</h3><p>Sign in with a Creator or Studio account and download the Windows beta. The installer, VST3 plugin, and standalone app are digitally signed by Blak Marigold Pro LLC.</p></div>
+        <div><span>01</span><h3>Download</h3><p><%= canDownloadPlugin ? 'Your Creator or Studio plan includes the Windows installer.' : 'Creator and Studio include the Windows installer.' %> The installer, VST3 plugin, and standalone app are digitally signed by Blak Marigold Pro LLC.</p></div>
         <div><span>02</span><h3>Install</h3><p>Run the installer. It places the plugin in <code>C:\Program Files\Common Files\VST3</code> and adds the standalone app.</p></div>
         <div><span>03</span><h3>Rescan</h3><p>Open your VST3-compatible Windows DAW, run its plug-in scan if needed, then search for “Split Sheet Studio” under effects.</p></div>
         <div><span>04</span><h3>Test</h3><p>Sign in, create a two-person split, send invite links, sign both links, and confirm both final emails arrive.</p></div>
       </div>
-      <div class="hero-actions centered"><a class="premium-button premium-button-primary" href="<%= installerUrl %>">Download Windows installer →</a></div>
+      <div class="hero-actions centered"><a class="premium-button premium-button-primary" href="<%= downloadCtaHref %>"><%= downloadCtaLabel %></a></div>
+      <% if (!canDownloadPlugin) { %><p class="centered small" style="margin-top:14px;color:var(--bm-taupe)">Free accounts keep the website workflow. Plugin downloads stay with Creator and Studio.</p><% } %>
     </section>
 
     <section class="premium-section requirements-section">

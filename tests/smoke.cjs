@@ -156,7 +156,26 @@ async function main() {
     const sitemap = await fetch(`http://127.0.0.1:${port}/sitemap.xml`, {
       headers: { 'x-forwarded-host': 'splitsheetstudio.test' }
     });
-    if (!sitemap.ok || !(await sitemap.text()).includes('/blog/what-is-a-split-sheet-in-music')) throw new Error('sitemap failed');
+    const sitemapXml = await sitemap.text();
+    if (!sitemap.ok || !sitemapXml.includes('/blog/what-is-a-split-sheet-in-music')) throw new Error('sitemap failed');
+    if (!sitemapXml.includes('/about') || !sitemapXml.includes('/contact')) throw new Error('sitemap missing about/contact');
+
+    const about = await fetch(`http://127.0.0.1:${port}/about`, {
+      headers: { 'x-forwarded-host': 'splitsheetstudio.test' }
+    });
+    if (!about.ok || !(await about.text()).includes('Manor, Texas')) throw new Error('about page failed');
+
+    const contact = await fetch(`http://127.0.0.1:${port}/contact`, {
+      headers: { 'x-forwarded-host': 'splitsheetstudio.test' }
+    });
+    const contactHtml = await contact.text();
+    if (!contact.ok || !contactHtml.includes('mailto:')) throw new Error('contact page failed');
+    if (contactHtml.includes('512-593-1267') || contactHtml.includes('5125931267')) throw new Error('contact page must not publish the studio phone number');
+
+    const logo = await fetch(`http://127.0.0.1:${port}/split-sheet-studio-logo.png`);
+    if (!logo.ok) throw new Error('logo asset failed');
+    if ((logo.headers.get('cache-control') || '').includes('no-store')) throw new Error('logo must not inherit private no-store headers');
+    if ((logo.headers.get('x-robots-tag') || '').includes('noindex')) throw new Error('logo must not be noindex');
 
     const securityTxt = await fetch(`http://127.0.0.1:${port}/.well-known/security.txt`);
     if (!securityTxt.ok || !(await securityTxt.text()).includes('Contact: mailto:Contact@blakmarigold.com')) throw new Error('security.txt failed');
