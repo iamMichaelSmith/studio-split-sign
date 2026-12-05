@@ -39,7 +39,11 @@
       <section class="legal-section" id="section-<%= index + 1 %>">
         <h2><%= section.heading %></h2>
         <% section.body.forEach((paragraph) => { %>
-          <p><%= paragraph %></p>
+          <% if (paragraph && typeof paragraph === "object" && paragraph.html) { %>
+            <p><%- paragraph.html %></p>
+          <% } else { %>
+            <p><%= paragraph %></p>
+          <% } %>
         <% }) %>
       </section>
     <% }) %>

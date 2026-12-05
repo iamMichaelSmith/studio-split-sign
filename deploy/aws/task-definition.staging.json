@@ -86,6 +86,10 @@
           "value": "Contact@blakmarigold.com"
         },
         {
+          "name": "GA_MEASUREMENT_ID",
+          "value": "G-CZ4VX4CDFS"
+        },
+        {
           "name": "EMAIL_JOURNEYS_MODE",
           "value": "production"
         },

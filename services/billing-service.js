@@ -66,7 +66,7 @@ function createBillingService({ stripe, auth, store, plans, priceId, baseUrl }) 
         await store.set(operationKey,{attempt,plan:plan.key,interval});
         const session=await stripe.checkout.sessions.create({mode:'subscription',customer,client_reference_id:user.id,
           billing_address_collection:'auto',line_items:[{price:id,quantity:1}],
-          success_url:`${baseUrl}/account?tab=plans&billing=success`,cancel_url:`${baseUrl}/account?tab=plans&billing=cancelled`,
+          success_url:`${baseUrl}/account?tab=plans&billing=success&session_id={CHECKOUT_SESSION_ID}`,cancel_url:`${baseUrl}/account?tab=plans&billing=cancelled`,
           metadata:{checkoutType:'subscription_plan',userId:user.id,planKey:plan.key,billingInterval:interval},
           subscription_data:{metadata:{userId:user.id,planKey:plan.key,billingInterval:interval}}
         },{idempotencyKey:`sss-checkout-${attempt}`});

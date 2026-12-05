@@ -106,6 +106,7 @@ const legalPages = {
     slug: "privacy",
     title: "Privacy Policy",
     description: "How Split Sheet Studio collects, uses, stores, and shares information.",
+    updatedLabel: "December 4, 2026",
     sections: [
       {
         heading: "Information we collect",
@@ -165,6 +166,14 @@ const legalPages = {
           "You can update account information, control recipient selections, avoid optional fields, request support, and choose whether to submit split-sheet information.",
           "Marketing choices are optional. Each marketing contact has an unsubscribe preference, and unsubscribing does not prevent transactional messages related to accounts, split-sheet invitations, signatures, purchases, security, or completed records.",
           "A later transactional event does not automatically resubscribe an unsubscribed contact. A new explicit opt-in is required."
+        ]
+      },
+      {
+        heading: "Analytics",
+        body: [
+          {
+            html: "We use Google Analytics 4 to understand how people find and use Split Sheet Studio, such as which pages are viewed and whether visitors create an account, send a split sheet, download the plugin, start checkout, subscribe, or contact us. Google Analytics uses cookies and similar technologies and receives information such as your approximate location, device and browser details, the pages you visit, and the website you came from. We remove private links (such as signing, download, and password-reset links) from the page addresses we send, and we do not send the contents of your split sheets, the names or emails of contributors, or your payment details to Google Analytics. Google processes this data under <a href=\"https://policies.google.com/privacy\">its own privacy policy</a>, and you can opt out with the <a href=\"https://tools.google.com/dlpage/gaoptout\">Google Analytics Opt-out Browser Add-on</a> or by blocking cookies in your browser. We do not use Google Analytics data for advertising personalization."
+          }
         ]
       },
       {
