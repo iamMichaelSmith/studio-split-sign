@@ -492,6 +492,16 @@ body.premium-site {
 @media (max-width: 600px) {
   .blog-example { padding: 16px; }
 }
+/* Streamshare split calculator (post 3). The controls only appear when /assets/streamshare-split-calculator.js runs. */
+[data-split-calculator] #calc-controls { display: grid; gap: 12px; margin-bottom: 18px; }
+[data-split-calculator] #calc-controls[hidden] { display: none; }
+[data-split-calculator] label { display: grid; gap: 6px; color: var(--bm-ivory); font-size: 14px; font-weight: 700; }
+[data-split-calculator] input { min-height: 44px; padding: 0 12px; border: 1px solid var(--bm-line-strong); border-radius: 6px; background: rgba(0, 0, 0, .25); color: var(--bm-ivory); font: inherit; font-weight: 400; }
+[data-split-calculator] input:focus-visible, [data-split-calculator] button:focus-visible { outline: 2px solid var(--bm-marigold); outline-offset: 2px; }
+[data-split-calculator] .calc-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+[data-split-calculator] .calc-row button, #calc-add { min-height: 44px; cursor: pointer; }
+@media (max-width: 600px) { [data-split-calculator] .calc-row { grid-template-columns: 1fr; } }
+
 .table-scroll {
   width: calc(100% + 160px);
   margin: 30px -80px 36px;

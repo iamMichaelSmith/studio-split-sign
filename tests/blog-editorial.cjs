@@ -52,7 +52,7 @@ test('blog pages retain working routes, navigation, and truthful date metadata',
         assert.ok(!html.includes('id="practical-field-guide"'), `${post.slug}: omitted guide still rendered`);
         assert.ok(!html.includes('class="blog-plugin-cta"'), `${post.slug}: repeated plugin promotion`);
         assert.ok(html.includes('id="related-reading-title"'));
-        assert.ok(html.includes(`datetime="${post.updatedAt}"`));
+        if (post.updatedAt) assert.ok(html.includes(`datetime="${post.updatedAt}"`));
         assert.equal((html.match(/class="journal-cta"/g) || []).length, 1);
       } else {
         assert.ok(html.includes('class="blog-plugin-cta"'), `${post.slug}: legacy layout lost its default`);

@@ -42,7 +42,7 @@
     <% } %>
     <section class="journal-cta">
       <div><h2><%= post.cta ? post.cta.title : 'Ready to document the session?' %></h2><p><%= post.cta ? post.cta.description : 'Create a split sheet, validate 100%, and send every signature link in one pass.' %></p></div>
-      <a class="premium-button premium-button-primary" href="<%= appUrl %>/split-sheet"><%= post.cta ? post.cta.label : 'Start a split sheet →' %></a>
+      <a class="premium-button premium-button-primary" href="<%= post.cta && post.cta.href ? post.cta.href : appUrl + '/split-sheet' %>"><%= post.cta ? post.cta.label : 'Start a split sheet →' %></a>
     </section>
   </main>
   <%- include('partials/site-footer') %>
