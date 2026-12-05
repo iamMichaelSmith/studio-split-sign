@@ -274,7 +274,12 @@ const allowedWebOrigins = new Set([
   `${baseOrigin.protocol}//www.${rootDomain}`
 ]);
 app.use((req, res, next) => {
-  res.locals.gaMeasurementId = analyticsMeasurementId;
+  res.locals.gaMeasurementId = isStagingHost(req) ? "" : analyticsMeasurementId;
+  res.locals.consumeGaEvents = () => {
+    const pending = Array.isArray(req.session?.gaEvents) ? req.session.gaEvents : [];
+    if (pending.length) delete req.session.gaEvents;
+    return pending;
+  };
   if (!csrfProtectionEnabled || ["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
   if (req.path.startsWith("/api/") || req.path === "/auth/apple/callback") return next();
 
@@ -2256,6 +2261,17 @@ async function exchangeOAuthCode(providerKey, code) {
   };
 }
 
+function isStagingHost(req) {
+  return /^staging\./i.test(String(req.hostname || req.headers?.host || ""));
+}
+// Queue a GA4 event on the session. The analytics partial emits and clears it on the next HTML render.
+function queueGaEvent(req, name, params = {}) {
+  if (!analyticsMeasurementId || !req.session) return;
+  const pending = Array.isArray(req.session.gaEvents) ? req.session.gaEvents : [];
+  pending.push({ name, params });
+  req.session.gaEvents = pending.slice(-10);
+}
+
 function requireWebAuth(req, res, next) {
   if (req.webUser) {
     req.apiUser = req.webUser;
@@ -2927,6 +2943,12 @@ app.get("/checkout/success", publicPageLimiter, async (req, res) => {
       });
     }
     const purchase = await fulfillPluginCheckoutSession(session);
+    queueGaEvent(req, "purchase", {
+      transaction_id: session.id,
+      value: Number(purchase.amountTotal || 0) / 100,
+      currency: String(purchase.currency || "usd").toUpperCase(),
+      items: [{ item_id: "plugin", item_name: stripePluginProductName, quantity: 1 }]
+    });
     return res.render("checkout-success", {
       purchase,
       pluginName: stripePluginProductName,
@@ -2986,9 +3008,11 @@ app.post("/api/stripe/webhook", async (req, res) => {
 });
 app.get("/downloads/plugin/latest", pluginDownloadLimiter, requireWebAuth, requirePaidDownload, async (req, res) => {
   await emailJourneyService.recordActivity(req.webUser.id, "windows_download");
+  queueGaEvent(req, "plugin_download", { platform: "windows", plan: planForUser(req.webUser).key });
   return sendPluginInstaller(res);
 });
 app.get("/downloads/plugin/mac/latest", pluginDownloadLimiter, requireWebAuth, requirePaidDownload, async (req, res) => {
+  queueGaEvent(req, "plugin_download", { platform: "mac", plan: planForUser(req.webUser).key });
   return sendMacPluginInstaller(res);
 });
 app.get("/downloads/plugin/:purchaseId", pluginDownloadLimiter, async (req, res) => {
@@ -3439,6 +3463,7 @@ async function handleOAuthCallback(req, res) {
     req.session.userId = user.id;
     req.session.passwordChangedAt = user.passwordChangedAt || null;
     clearLoginFailures(req);
+    if (!existing) queueGaEvent(req, "sign_up", { method: providerKey });
     return res.redirect(next);
   } catch (error) {
     delete req.session.oauth;
@@ -3452,6 +3477,24 @@ app.post("/logout", requireWebAuth, (req, res) => {
   req.session.destroy(() => res.redirect("/login"));
 });
 app.get("/account", requireWebAuth, async (req, res) => {
+  if (req.query.billing === "success" && stripeClient && req.query.session_id) {
+    try {
+      const checkout = await stripeClient.checkout.sessions.retrieve(String(req.query.session_id));
+      if (isPaidStripeCheckoutSession(checkout) && checkout.client_reference_id === req.webUser.id) {
+        const planKey = String(checkout.metadata?.planKey || "");
+        queueGaEvent(req, "purchase", {
+          transaction_id: checkout.id,
+          value: Number(checkout.amount_total || 0) / 100,
+          currency: String(checkout.currency || "usd").toUpperCase(),
+          plan: planKey || undefined,
+          interval: checkout.metadata?.billingInterval || undefined,
+          items: [{ item_id: planKey || "subscription", item_name: `Split Sheet Studio ${planKey || "plan"}`, quantity: 1 }]
+        });
+      }
+    } catch (error) {
+      console.error("GA purchase lookup failed:", error.message || error);
+    }
+  }
   const usage = await usageSummaryForUser(req.webUser);
   const splitSheets = await listUserSplitSheets(req.webUser);
   const requestedTab = String(req.query.tab || "overview").toLowerCase();
@@ -3648,6 +3691,7 @@ app.post("/signup", registerLimiter, async (req, res) => {
       userAgent: req.headers["user-agent"] || ""
     });
     await enrollSignupJourney(result.user, res.locals.signupNext);
+    queueGaEvent(req, "sign_up", { method: "email" });
     return res.render("auth-message", {
       title: "Account created",
       message: `We created your account for ${result.user.email}. Check your inbox for the verification link.`,
@@ -3999,6 +4043,12 @@ app.get("/split-sheet/revise/:id/:token", splitSheetPublicLimiter, requireWebAut
 app.post("/split-sheet", splitSheetSubmitLimiter, requireWebAuth, async (req, res) => {
   try {
     const { saved, payload, collectByInvite, emailResult } = await createSplitSheetSubmission(req.body, req);
+    queueGaEvent(req, "split_sheet_sent", {
+      plan: planForUser(req.webUser).key,
+      contributor_count: Array.isArray(payload.contributors) ? payload.contributors.length : undefined,
+      rights_scope: payload.rightsScope || undefined,
+      collect_by_invite: Boolean(collectByInvite)
+    });
 
     res.render("success", {
       title: collectByInvite ? "Split Sheet created. Signature invites sent." : "Split Sheet submitted",

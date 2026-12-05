@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "node --use-system-ca server.js",
     "start": "node --use-system-ca server.js",
-    "test": "node --test tests/auth-security.cjs tests/release-security.cjs tests/launch-regressions.cjs tests/email-journeys.cjs && node tests/smoke.cjs",
+    "test": "node --test tests/auth-security.cjs tests/release-security.cjs tests/launch-regressions.cjs tests/email-journeys.cjs tests/analytics.cjs && node tests/smoke.cjs",
     "n8n:build-onboarding": "node scripts/build-onboarding-workflows.cjs",
     "test:security": "node --test tests/auth-security.cjs tests/release-security.cjs",
     "test:blog": "node --test tests/blog-editorial.cjs",
