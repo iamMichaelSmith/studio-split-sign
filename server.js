@@ -3167,7 +3167,7 @@ app.get("/legal/:slug", publicPageLimiter, (req, res) => {
     page,
     legalPages: listLegalPages(),
     commonNotice,
-    updatedLabel: legalUpdatedLabel,
+    updatedLabel: page.updatedLabel || legalUpdatedLabel,
     socialImageUrl: socialImageUrl()
   });
 });
