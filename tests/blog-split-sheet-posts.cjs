@@ -6,7 +6,7 @@ const { startApp } = require('./helpers/isolated-app.cjs');
 const slugs = [
   'mlc-unclaimed-royalties-market-share-2027',
   'interpolation-vs-sample-split-sheet',
-  'how-much-does-spotify-pay-per-stream-2026'
+  'how-much-does-spotify-pay-per-stream-2027'
 ];
 
 test('Split Sheet launch posts keep SEO metadata, safe links, and a CSP-safe calculator', async () => {
@@ -36,7 +36,7 @@ test('Split Sheet launch posts keep SEO metadata, safe links, and a CSP-safe cal
       assert.ok(!/\son[a-z]+=/i.test(bodyHtml.replace(/<[^>]*\bhref="[^"]*"[^>]*>/g, '')), `${slug}: no inline event handlers`);
     }
 
-    const spotify = await (await fetch(`${app.baseUrl}/blog/how-much-does-spotify-pay-per-stream-2026`)).text();
+    const spotify = await (await fetch(`${app.baseUrl}/blog/how-much-does-spotify-pay-per-stream-2027`)).text();
     assert.ok(spotify.includes('<script src="/assets/streamshare-split-calculator.js" defer></script>'));
     assert.ok(spotify.includes('<div id="calc-controls" hidden>'), 'controls stay hidden without JavaScript');
     assert.ok(spotify.includes('id="calc-output"') && spotify.includes('if the calculator does not load'), 'no-JS fallback table present');
