@@ -43,8 +43,13 @@ function validateProductionRuntime({
 
   if (parsedBaseUrl.protocol !== "https:") errors.push("PUBLIC_BASE_URL must use HTTPS");
   if (String(dbProvider).toLowerCase() !== "postgres") errors.push("DB_PROVIDER must be postgres");
-  if (String(sessionStoreMode).toLowerCase() !== "redis") errors.push("SESSION_STORE must be redis");
-  if (!environment.REDIS_URL) errors.push("REDIS_URL is required");
+  const normalizedSessionStore = String(sessionStoreMode).toLowerCase();
+  if (!["redis", "memory"].includes(normalizedSessionStore)) {
+    errors.push("SESSION_STORE must be redis or memory");
+  }
+  if (normalizedSessionStore === "redis" && !environment.REDIS_URL) {
+    errors.push("REDIS_URL is required when SESSION_STORE=redis");
+  }
   if (!cookieSecure) errors.push("COOKIE_SECURE must be true");
   if (String(pdfStorageMode).toLowerCase() !== "s3") errors.push("PDF_STORAGE must be s3");
   if (!environment.S3_BUCKET) errors.push("S3_BUCKET is required");

@@ -1,0 +1,12 @@
+<%
+  const brandLogoWidth = Number(typeof logoWidth === 'undefined' ? 84 : logoWidth) || 84;
+  const brandLogoHeight = Number(typeof logoHeight === 'undefined' ? brandLogoWidth : logoHeight) || brandLogoWidth;
+  const brandLogoClass = (typeof logoClass === 'undefined' || !logoClass) ? 'brand-logo-img' : logoClass;
+  const brandLogoLoading = (typeof logoLoading === 'undefined' || !logoLoading) ? 'eager' : logoLoading;
+  const brandLogoAlt = typeof logoAlt === 'string' ? logoAlt : '';
+%>
+<picture>
+  <source type="image/avif" srcset="/split-sheet-studio-logo.avif 1x, /split-sheet-studio-logo@2x.avif 2x">
+  <source type="image/webp" srcset="/split-sheet-studio-logo.webp 1x, /split-sheet-studio-logo@2x.webp 2x">
+  <img class="<%= brandLogoClass %>" src="/split-sheet-studio-logo.png" width="<%= brandLogoWidth %>" height="<%= brandLogoHeight %>" alt="<%= brandLogoAlt %>" decoding="async"<% if (brandLogoLoading === 'lazy') { %> loading="lazy"<% } else if (brandLogoLoading === 'eager') { %> fetchpriority="high"<% } %>>
+</picture>

@@ -15,6 +15,7 @@
         <div class="stat-label">Signed in</div>
         <h1>Account</h1>
         <p class="small"><b><%= user.displayName %></b> · <%= user.email %></p>
+        <% if (!user.emailVerifiedAt) { %><p class="small"><b>Verify your email when you can.</b> You can create split sheets now. Email verification is required before signing an invited sheet or using the plugin API.</p><% } %>
         <% if (billingNotice === "success") { %><p class="small"><b>Billing updated.</b> Your plan will refresh after Stripe confirms the subscription.</p><% } %>
         <% if (billingNotice === "cancelled") { %><p class="small">Checkout was cancelled. Your current plan is unchanged.</p><% } %>
       </div>
@@ -259,7 +260,10 @@
             <p class="small">Windows beta: the installer, VST3 plugin, and standalone app are digitally signed by Blak Marigold Pro LLC. Close your DAW before installing or updating.</p>
           </div>
           <figure class="vst-plugin-preview">
-            <img src="/vst-contributors.png" width="1600" height="1214" alt="Split Sheet Studio VST3 plugin showing contributors, songwriter splits, producer shares, and session ownership fields inside a DAW workflow">
+            <picture>
+              <source type="image/webp" srcset="/vst-contributors.webp">
+              <img src="/vst-contributors.png" width="1600" height="1214" alt="Split Sheet Studio VST3 plugin showing contributors, songwriter splits, producer shares, and session ownership fields inside a DAW workflow" decoding="async">
+            </picture>
             <figcaption>Creator and Studio include the Windows VST3 plugin plus standalone app.</figcaption>
           </figure>
         </div>

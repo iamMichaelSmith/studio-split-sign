@@ -16,7 +16,7 @@
   <meta name="twitter:description" content="Create music split sheets, validate ownership, collect remote signatures, and deliver final PDF records from the web or Windows VST3 plugin.">
   <meta name="twitter:image" content="<%= socialImageUrl %>">
   <meta name="theme-color" content="#171311">
-  <link rel="preload" as="image" href="/vst-contributors.png" fetchpriority="high">
+  <link rel="preload" as="image" href="/vst-contributors.webp" type="image/webp" fetchpriority="high">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/premium.css">
   <script nonce="<%= cspNonce %>" type="application/ld+json">
@@ -84,7 +84,10 @@
         </div>
         <div class="hero-product hero-vst-preview" aria-label="Split Sheet Studio plugin contributor screen">
           <div class="vst-hero-window">
-            <img src="/vst-contributors.png" width="1600" height="1214" alt="Split Sheet Studio plugin contributor and signature workflow" fetchpriority="high">
+            <picture>
+              <source type="image/webp" srcset="/vst-contributors.webp">
+              <img src="/vst-contributors.png" width="1600" height="1214" alt="Split Sheet Studio plugin contributor and signature workflow" fetchpriority="high" decoding="async">
+            </picture>
           </div>
           <div class="vst-preview-caption"><span>NATIVE PLUGIN INTERFACE</span><strong>Windows VST3 · Standalone app</strong></div>
           <div class="product-glow"></div>
@@ -122,9 +125,9 @@
           <p>Move from song details to contributors, signatures, review, and delivery without breaking the creative flow.</p>
         </div>
         <div class="vst-screen-banner" aria-label="Split Sheet Studio plugin interface screens">
-          <figure class="vst-screen-card vst-screen-card-left"><img src="/vst-song.png" width="1600" height="1214" alt="Split Sheet Studio plugin song information screen" loading="lazy"><figcaption>01 · Song</figcaption></figure>
-          <figure class="vst-screen-card vst-screen-card-center"><img src="/vst-contributors.png" width="1600" height="1214" alt="Split Sheet Studio plugin contributors, ownership splits, and signature screen" loading="lazy"><figcaption>02 · Contributors</figcaption></figure>
-          <figure class="vst-screen-card vst-screen-card-right"><img src="/vst-review-send.png" width="1600" height="1214" alt="Split Sheet Studio plugin review, confirmations, recipients, and delivery screen" loading="lazy"><figcaption>03 · Review &amp; Send</figcaption></figure>
+          <figure class="vst-screen-card vst-screen-card-left"><picture><source type="image/webp" srcset="/vst-song.webp"><img src="/vst-song.png" width="1600" height="1214" alt="Split Sheet Studio plugin song information screen" loading="lazy" decoding="async"></picture><figcaption>01 · Song</figcaption></figure>
+          <figure class="vst-screen-card vst-screen-card-center"><picture><source type="image/webp" srcset="/vst-contributors.webp"><img src="/vst-contributors.png" width="1600" height="1214" alt="Split Sheet Studio plugin contributors, ownership splits, and signature screen" loading="lazy" decoding="async"></picture><figcaption>02 · Contributors</figcaption></figure>
+          <figure class="vst-screen-card vst-screen-card-right"><picture><source type="image/webp" srcset="/vst-review-send.webp"><img src="/vst-review-send.png" width="1600" height="1214" alt="Split Sheet Studio plugin review, confirmations, recipients, and delivery screen" loading="lazy" decoding="async"></picture><figcaption>03 · Review &amp; Send</figcaption></figure>
         </div>
       </section>
 
@@ -150,7 +153,7 @@
       </div></section>
 
       <section id="plugin" class="premium-section premium-container plugin-showcase">
-        <div class="plugin-showcase-copy"><div class="section-kicker">Inside your DAW</div><h2>Finish the paperwork where the music was made.</h2><p>The Windows VST3 connects to the same hosted account as the web app. The standalone Windows app uses the same workflow and does not need to stay open while the plugin runs.</p><div class="compatibility-row"><span>WINDOWS VST3</span><span>64-BIT WINDOWS DAWS</span><span>STANDALONE APP</span></div><div class="hero-actions"><a class="premium-button premium-button-primary" href="/plugin#windows-download">Download Windows plugin</a></div></div>
+        <div class="plugin-showcase-copy"><div class="section-kicker">Inside your DAW</div><h2>Finish the paperwork where the music was made.</h2><p>The Windows VST3 connects to the same hosted account as the web app. The standalone Windows app uses the same workflow and does not need to stay open while the plugin runs.</p><div class="compatibility-row"><span>WINDOWS VST3</span><span>64-BIT WINDOWS DAWS</span><span>STANDALONE APP</span></div><div class="hero-actions"><a class="premium-button premium-button-primary" href="/pricing">Get Creator for the Windows plugin</a></div></div>
         <div class="studio-quote"><div class="quote-mark">“</div><blockquote>The best split-sheet workflow is the one artists will actually finish before everyone leaves.</blockquote><p>Built by Blak Marigold Studio<br><span>Manor / Austin, Texas</span></p></div>
       </section>
 
@@ -162,7 +165,7 @@
 
       <section id="newsletter" class="premium-section newsletter-section"><div class="premium-container newsletter-grid"><div><div class="section-kicker">The session rights list</div><h2>Useful music-rights guidance, not inbox noise.</h2><p>Get practical articles about split sheets, publishing, PRO registration, sync licensing readiness, and studio documentation.</p></div><form method="post" action="/newsletter/subscribe" class="newsletter-form"><div class="newsletter-fields"><input name="displayName" autocomplete="name" placeholder="Your name"><input type="email" name="email" autocomplete="email" placeholder="Email address" required></div><label class="newsletter-consent"><input type="checkbox" name="marketingOptIn" value="yes" required><span>I want educational emails and product updates from Split Sheet Studio. I can unsubscribe anytime. See the <a href="/legal/privacy">Privacy Policy</a>.</span></label><button class="premium-button premium-button-primary" type="submit">Join the list →</button><% if (newsletterStatus === 'subscribed') { %><p class="newsletter-message success">You’re on the list.</p><% } else if (newsletterStatus === 'consent-required') { %><p class="newsletter-message">Please check the consent box to subscribe.</p><% } else if (newsletterStatus === 'invalid-email') { %><p class="newsletter-message">Enter a valid email address.</p><% } %></form></div></section>
 
-      <section class="final-cta premium-container"><div class="brand-mark brand-mark-cta" aria-hidden="true"><img class="brand-logo-img" src="/split-sheet-studio-logo.png" width="116" height="116" alt=""></div><h2>Make the agreement part of the session.</h2><p>Create your account and run the complete split-sheet workflow from browser or plugin.</p><div class="hero-actions centered"><a class="premium-button premium-button-primary" href="<%= signupUrl %>">Create account →</a><a class="premium-button premium-button-ghost" href="<%= appUrl %>">Open the app</a></div></section>
+      <section class="final-cta premium-container"><div class="brand-mark brand-mark-cta" aria-hidden="true"><%- include('partials/brand-logo', { logoWidth: 116, logoHeight: 116, logoAlt: '', logoClass: 'brand-logo-img' }) %></div><h2>Make the agreement part of the session.</h2><p>Create your account and run the complete split-sheet workflow from browser or plugin.</p><div class="hero-actions centered"><a class="premium-button premium-button-primary" href="<%= signupUrl %>">Create account →</a><a class="premium-button premium-button-ghost" href="<%= appUrl %>">Open the app</a></div></section>
 <section class="home-featured-on" aria-label="Featured on"><p>Featured on <a href="https://launchtory.com/projects/splitsheetstudio" target="_blank" rel="noopener">Launchtory</a> &middot; <a href="https://twelve.tools" target="_blank" rel="noopener">Twelve.tools</a> &middot; <a href="/featured">more</a></p></section>
     </main>
     <%- include('partials/site-footer') %>
