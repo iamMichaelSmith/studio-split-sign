@@ -46,7 +46,7 @@
       <form method="post" action="/admin/users/<%= user.id %>/plan" class="admin-plan-form">
         <select name="planKey" aria-label="Plan for <%= user.email %>">
           <% planOptions.forEach((plan) => { %>
-            <option value="<%= plan.key %>" <%= user.planKey === plan.key ? 'selected' : '' %>><%= plan.name %> · <%= plan.monthlySheetLimit %>/mo</option>
+            <option value="<%= plan.key %>" <%= user.planKey === plan.key ? 'selected' : '' %>><%= plan.name %> · <%= plan.monthlySheetLimitLabel %><%= plan.monthlySheetLimit == null ? '' : '/mo' %></option>
           <% }) %>
         </select>
         <button type="submit">Update plan</button>

@@ -855,7 +855,8 @@ async function requireAvailableSplitSheetUsage(user) {
   }
   const usage = await usageSummaryForUser(user);
   if (!usage.canCreate) {
-    throw new ApiAuthError(`${usage.plan.name} plan limit reached: ${usage.used}/${usage.limit} split sheets used for ${usage.window.label}. Upgrade to create more split sheets.`, 402);
+    const capLabel = usage.unlimited ? "Unlimited" : usage.limit;
+    throw new ApiAuthError(`${usage.plan.name} plan limit reached: ${usage.used}/${capLabel} split sheets used for ${usage.window.label}. Upgrade to create more split sheets.`, 402);
   }
   return usage;
 }
@@ -2757,9 +2758,9 @@ app.get("/llms.txt", publicPageLimiter, (req, res) => {
     "> Split Sheet Studio helps artists, producers, songwriters, managers, and recording studios create music split sheets, validate composition and master ownership percentages, collect remote signatures, and deliver final PDF records.",
     "",
     "## Product Facts",
-    "- Free web plan: 3 completed split sheets per month on the Split Sheet Studio website.",
-    "- Creator launch plan: $7/month or $70/year for 25 completed split sheets per month.",
-    "- Studio launch plan: $19/month or $190/year for 150 completed split sheets per month.",
+    "- Free web plan: 3 split sheets sent per month on the Split Sheet Studio website.",
+    "- Creator launch plan: $7/month or $70/year for 50 split sheets sent per month.",
+    "- Studio launch plan: $19/month or $190/year for unlimited split sheets sent per month.",
     "- Paid plans include the Windows VST3 plugin and standalone Windows app during launch.",
     "- The app is built for music split sheets, sync licensing readiness, recording studio paperwork, remote collaboration, and clean rights metadata.",
     "- No refunds are offered except where required by law.",

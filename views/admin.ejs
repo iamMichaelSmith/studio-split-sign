@@ -136,7 +136,7 @@
             <form method="post" action="/admin/users/<%= user.id %>/plan" class="admin-plan-form">
               <select name="planKey" aria-label="Plan for <%= user.email %>">
                 <% planOptions.forEach((plan) => { %>
-                  <option value="<%= plan.key %>" <%= user.planKey === plan.key ? 'selected' : '' %>><%= plan.name %> · <%= plan.monthlySheetLimit %>/mo</option>
+                  <option value="<%= plan.key %>" <%= user.planKey === plan.key ? 'selected' : '' %>><%= plan.name %> · <%= plan.monthlySheetLimitLabel %><%= plan.monthlySheetLimit == null ? '' : '/mo' %></option>
                 <% }) %>
               </select>
               <button type="submit">Update plan</button>
@@ -153,7 +153,7 @@
         <input type="email" name="email" placeholder="reviewer@example.com" aria-label="Email to grant complimentary access" required>
         <select name="planKey" aria-label="Complimentary plan">
           <% planOptions.filter((plan) => plan.key !== 'free').forEach((plan) => { %>
-            <option value="<%= plan.key %>" <%= plan.key === 'studio_pro' ? 'selected' : '' %>><%= plan.name %> · <%= plan.monthlySheetLimit %>/mo</option>
+            <option value="<%= plan.key %>" <%= plan.key === 'studio_pro' ? 'selected' : '' %>><%= plan.name %> · <%= plan.monthlySheetLimitLabel %><%= plan.monthlySheetLimit == null ? '' : '/mo' %></option>
           <% }) %>
         </select>
         <select name="reason" aria-label="Reason">

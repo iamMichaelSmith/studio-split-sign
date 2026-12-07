@@ -1,5 +1,10 @@
 const { ApiAuthError } = require('./auth-service');
 
+function monthlyCapReached(usedCount, limit) {
+  // null and Infinity are unlimited. A missing limit must not coerce to 0 and block every send.
+  return Number.isFinite(limit) && usedCount >= limit;
+}
+
 // Usage is a durable reservation at send time, independent of vault visibility.
 function createLaunchStore({ db, provider, submissions }) {
   const ddl = `CREATE TABLE IF NOT EXISTS sheet_usage (
@@ -64,7 +69,7 @@ function createLaunchStore({ db, provider, submissions }) {
           const sql='SELECT * FROM sheet_usage WHERE user_id=$1';
           const rows=postgres ? (await client.query(sql,[user.id])).rows : client.prepare(sql.replace('$1','?')).all(user.id);
           if(rows.some(row=>row.document_id===documentId)) throw new ApiAuthError('This split sheet has already been sent.',409);
-          if(rows.filter(row=>row.charged_at>=window.start && row.charged_at<window.end).length>=limit)
+          if(monthlyCapReached(rows.filter(row=>row.charged_at>=window.start && row.charged_at<window.end).length, limit))
             throw new ApiAuthError('Monthly split-sheet limit reached. Upgrade to send more.',402);
           const at=new Date().toISOString();
           if(postgres) await client.query('INSERT INTO sheet_usage VALUES($1,$2,$3)',[documentId,user.id,at]);
@@ -76,7 +81,7 @@ function createLaunchStore({ db, provider, submissions }) {
         return db.transaction(()=>{
           const rows=db.prepare('SELECT * FROM sheet_usage WHERE user_id=?').all(user.id);
           if(rows.some(row=>row.document_id===documentId)) throw new ApiAuthError('This split sheet has already been sent.',409);
-          if(rows.filter(row=>row.charged_at>=window.start && row.charged_at<window.end).length>=limit)
+          if(monthlyCapReached(rows.filter(row=>row.charged_at>=window.start && row.charged_at<window.end).length, limit))
             throw new ApiAuthError('Monthly split-sheet limit reached. Upgrade to send more.',402);
           const at=new Date().toISOString();
           db.prepare('INSERT INTO sheet_usage VALUES(?,?,?)').run(documentId,user.id,at);

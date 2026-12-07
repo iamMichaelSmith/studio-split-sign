@@ -69,6 +69,17 @@ test('a cancelled former subscriber can purchase again; invalid prices fail clos
   assert.equal(f.service.planForSubscription({...f.subscription('bad'),items:{data:[{quantity:2,price:{id:'price_creator_month'}}]}}),null);
 });
 
+test('an active Studio subscription outranks Creator when the Studio allowance is unlimited',async t=>{
+  const f=billingFixture();t.after(f.close);
+  f.setSubs([
+    {...f.subscription('sub_creator','active','creator'),created:5},
+    {...f.subscription('sub_studio','active','studio_pro'),created:1}
+  ]);
+  await f.service.event({id:'evt_studio_unlimited',data:{object:f.subscription('sub_creator','active','creator')}});
+  assert.equal(f.user.planKey,'studio_pro');
+  assert.equal(f.user.stripeSubscriptionId,'sub_studio');
+});
+
 test('usage ledger counts send time and survives archive/delete without counting drafts',async t=>{
   const db=require('better-sqlite3')(':memory:');t.after(()=>db.close());
   let docs=[{id:'draft',status:'archived',createdAt:new Date().toISOString(),payload:{archivedFromStatus:'draft'}}];
@@ -82,6 +93,18 @@ test('usage ledger counts send time and survives archive/delete without counting
   const attempts=await Promise.allSettled(Array.from({length:10},(_,i)=>store.reserve(user,`doc${i}`,currentUsageWindow(),3)));
   assert.equal(attempts.filter(result=>result.status==='fulfilled').length,2);
   assert.equal((await store.usageRows(user)).length,3);
+});
+
+test('null and non-finite allowances do not block sends or divide by zero',async t=>{
+  const db=require('better-sqlite3')(':memory:');t.after(()=>db.close());
+  const store=createLaunchStore({db,provider:'sqlite',submissions:{listSubmissions:async()=>[]}});
+  const user={id:'studio',email:'studio@example.test'};
+  const window=currentUsageWindow();
+  await store.reserve(user,'null-limit',window,null);
+  await store.reserve(user,'infinity-limit',window,Infinity);
+  await store.reserve(user,'missing-limit',window,undefined);
+  assert.equal((await store.usageRows(user)).length,3);
+  await assert.rejects(store.reserve(user,'over-cap',window,3),/Monthly split-sheet limit reached/);
 });
 
 test('HTTP launch regressions: parallel free quota, download gate, safe logs, plan intent and CSP',async t=>{
