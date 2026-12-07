@@ -1,9 +1,43 @@
 <% if (typeof gaMeasurementId === "string" && gaMeasurementId) { %>
+  <% const gaPendingEvents = (typeof consumeGaEvents === "function") ? consumeGaEvents() : []; %>
   <script nonce="<%= cspNonce %>" async src="https://www.googletagmanager.com/gtag/js?id=<%= encodeURIComponent(gaMeasurementId) %>"></script>
   <script nonce="<%= cspNonce %>">
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
+    window.__SSS_ANALYTICS_DEBUG = <%= gaDebug ? "true" : "false" %>;
     gtag('js', new Date());
-    gtag('config', '<%= gaMeasurementId %>', { anonymize_ip: true });
+    gtag('config', <%- JSON.stringify(gaMeasurementId) %>, {
+      anonymize_ip: true,
+      send_page_view: false,
+      linker: { domains: <%- JSON.stringify(Array.isArray(analyticsLinkerDomains) ? analyticsLinkerDomains : ["splitsheetstudio.com", "www.splitsheetstudio.com", "app.splitsheetstudio.com"]) %> }
+    });
+    (function () {
+      var loc = new URL(window.location.href);
+      loc.hash = "";
+      loc.pathname = loc.pathname
+        .replace(/^(\/split-sheet\/sign\/)[^/]+\/[^/]+/, "$1:id/:token")
+        .replace(/^(\/downloads\/plugin\/)(?!latest$|mac\/)[^/]+$/, "$1:id")
+        .replace(/^(\/email-preferences\/)[^/]+/, "$1:token")
+        .replace(/^(\/reset-password|\/verify-email).*/, "$1");
+      var keep = /^(utm_[a-z]+|gclid|gbraid|wbraid|tab|plan|interval|billing)$/i;
+      Array.from(loc.searchParams.keys()).forEach(function (key) { if (!keep.test(key)) loc.searchParams.delete(key); });
+      gtag('event', 'page_view', { page_location: loc.toString(), page_path: loc.pathname + loc.search, page_title: document.title });
+
+      var pending = <%- JSON.stringify(gaPendingEvents).replace(/</g, "\\u003c") %>;
+      pending.forEach(function (item) {
+        if (!item || typeof item.name !== "string") return;
+        var params = item.params || {};
+        if (item.name === "purchase" && params.transaction_id) {
+          var storageKey = "ga_purchase_" + params.transaction_id;
+          try {
+            if (window.sessionStorage.getItem(storageKey)) return;
+            window.sessionStorage.setItem(storageKey, "1");
+          } catch (e) {}
+        }
+        gtag('event', item.name, params);
+        if (window.__SSS_ANALYTICS_DEBUG) console.log("[analytics]", item.name, params);
+      });
+    })();
   </script>
+  <script nonce="<%= cspNonce %>" src="/analytics-events.js" defer></script>
 <% } %>

@@ -120,6 +120,7 @@ FROM_EMAIL=no-reply@splitsheetstudio.com
 REPLY_TO_EMAIL=blakmarigold@gmail.com
 NOTIFY_EMAIL=blakmarigold@gmail.com
 SUPPORT_EMAIL=blakmarigold@gmail.com
+GA_MEASUREMENT_ID=G-CZ4VX4CDFS
 
 STRIPE_SECRET_KEY=sk_live_or_test_...
 STRIPE_WEBHOOK_SECRET=whsec_...

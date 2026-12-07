@@ -30,6 +30,12 @@ const { createSubmissionService } = require("./services/submission-service");
 const { createLaunchStore } = require("./services/launch-store");
 const { createBillingService } = require("./services/billing-service");
 const {
+  measurementIdFromEnv,
+  sanitizeGaEvent,
+  purchaseParamsFromStripeSession,
+  claimPurchaseOnce
+} = require("./services/analytics");
+const {
   PLAN_DEFINITIONS,
   buildUsageSummary,
   normalizePlanKey,
@@ -106,7 +112,9 @@ const signerLinkTtlHours = Math.max(1, Number(process.env.SIGNER_LINK_TTL_HOURS 
 const signerReminderAfterHours = Math.max(1, Number(process.env.SIGNER_REMINDER_AFTER_HOURS || 24));
 const signerReminderIntervalMinutes = Math.max(5, Number(process.env.SIGNER_REMINDER_INTERVAL_MINUTES || 60));
 const automaticSignerReminders = String(process.env.AUTO_SIGNER_REMINDERS || "false").toLowerCase() === "true";
-const analyticsMeasurementId = String(process.env.GA_MEASUREMENT_ID || "").trim();
+const analyticsMeasurementId = measurementIdFromEnv(process.env.GA_MEASUREMENT_ID);
+const analyticsLinkerDomains = [...new Set([rootDomain, `www.${rootDomain}`, appHost].filter(Boolean))];
+const analyticsDebug = String(process.env.GA_DEBUG || "").toLowerCase() === "true";
 const contactExportToken = String(process.env.CONTACT_EXPORT_TOKEN || "").trim();
 const onboardingAutomationToken = String(process.env.ONBOARDING_AUTOMATION_TOKEN || "").trim();
 const emailJourneysEnabled = process.env.EMAIL_JOURNEYS_ENABLED === "true";
@@ -227,11 +235,11 @@ app.use((req, res, next) => {
   res.setHeader("Content-Security-Policy", [
     "default-src 'self'",
     "base-uri 'self'",
-    "connect-src 'self' https://www.google-analytics.com https://region1.google-analytics.com",
+    "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.g.doubleclick.net",
     "font-src 'self' data:",
     "form-action 'self' https://checkout.stripe.com https://billing.stripe.com",
     "frame-ancestors 'none'",
-    "img-src 'self' data: blob:",
+    "img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com",
     "media-src 'self'",
     "object-src 'none'",
     `script-src 'self' 'nonce-${res.locals.cspNonce}' https://www.googletagmanager.com`,
@@ -312,7 +320,14 @@ const allowedWebOrigins = new Set([
   `${baseOrigin.protocol}//www.${rootDomain}`
 ]);
 app.use((req, res, next) => {
-  res.locals.gaMeasurementId = analyticsMeasurementId;
+  res.locals.gaMeasurementId = isStagingHost(req) ? "" : analyticsMeasurementId;
+  res.locals.analyticsLinkerDomains = analyticsLinkerDomains;
+  res.locals.gaDebug = analyticsDebug;
+  res.locals.consumeGaEvents = () => {
+    const pending = Array.isArray(req.session?.gaEvents) ? req.session.gaEvents : [];
+    if (req.session && pending.length) req.session.gaEvents = [];
+    return pending;
+  };
   if (!csrfProtectionEnabled || ["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
   if (req.path.startsWith("/api/") || req.path === "/auth/apple/callback") return next();
 
@@ -640,6 +655,37 @@ function requestIp(req) {
 
 function clientIpKey(req) {
   return String(req.ip || requestIp(req) || "unknown").trim().toLowerCase();
+}
+
+function isStagingHost(req) {
+  return /^staging\./i.test(requestHost(req));
+}
+
+function queueGaEvent(req, name, params = {}) {
+  if (!analyticsMeasurementId || isStagingHost(req) || !req.session) return null;
+  const event = sanitizeGaEvent(name, params);
+  if (!event) return null;
+  const pending = Array.isArray(req.session.gaEvents) ? req.session.gaEvents : [];
+  pending.push(event);
+  req.session.gaEvents = pending.slice(-10);
+  console.log(JSON.stringify({ event: "analytics_event", name: event.name, params: event.params }));
+  return event;
+}
+
+async function emitConfirmedPurchase(req, stripeSession, expectedUserId = "") {
+  if (!analyticsMeasurementId || isStagingHost(req)) return;
+  try {
+    const event = purchaseParamsFromStripeSession(stripeSession, {
+      expectedUserId,
+      plans: PLAN_DEFINITIONS
+    });
+    if (!event) return;
+    const claimed = await claimPurchaseOnce(launchStore, event.params.transaction_id);
+    if (!claimed) return;
+    queueGaEvent(req, event.name, event.params);
+  } catch (error) {
+    console.error(JSON.stringify({ event: "analytics_purchase_failed", message: error.message || String(error) }));
+  }
 }
 
 function requestHost(req) {
@@ -3018,6 +3064,8 @@ app.get("/checkout/success", publicPageLimiter, async (req, res) => {
       });
     }
     const purchase = await fulfillPluginCheckoutSession(session);
+    res.setHeader("Cache-Control", "no-store");
+    await emitConfirmedPurchase(req, session);
     return res.render("checkout-success", {
       purchase,
       pluginName: stripePluginProductName,
@@ -3526,6 +3574,7 @@ async function handleOAuthCallback(req, res) {
     if (!existing) await enrollSignupJourney(user, next);
     await establishWebSession(req, user);
     clearLoginFailures(req);
+    if (!existing) queueGaEvent(req, "sign_up", { method: providerKey });
     return res.redirect(next);
   } catch (error) {
     delete req.session.oauth;
@@ -3539,6 +3588,14 @@ app.post("/logout", requireWebAuth, (req, res) => {
   req.session.destroy(() => res.redirect("/login"));
 });
 app.get("/account", requireWebAuth, async (req, res) => {
+  if (req.query.billing === "success" && stripeClient && req.query.session_id) {
+    try {
+      const checkout = await stripeClient.checkout.sessions.retrieve(String(req.query.session_id));
+      await emitConfirmedPurchase(req, checkout, req.webUser.id);
+    } catch (error) {
+      console.error(JSON.stringify({ event: "analytics_purchase_lookup_failed", message: error.message || String(error) }));
+    }
+  }
   const usage = await usageSummaryForUser(req.webUser);
   const splitSheets = await listUserSplitSheets(req.webUser);
   const requestedTab = String(req.query.tab || "overview").toLowerCase();
@@ -3737,6 +3794,7 @@ app.post("/signup", registerLimiter, async (req, res) => {
     });
     await enrollSignupJourney(result.user, nextPath);
     await establishWebSession(req, result.user);
+    queueGaEvent(req, "sign_up", { method: "email" });
     // Signing invites still require email ownership proof; other new users go straight to the tool.
     if (isSigningInvitePath(nextPath)) {
       return res.render("auth-message", {
@@ -4087,6 +4145,12 @@ app.get("/split-sheet/revise/:id/:token", splitSheetPublicLimiter, requireWebAut
 app.post("/split-sheet", splitSheetSubmitLimiter, requireWebAuth, async (req, res) => {
   try {
     const { saved, payload, collectByInvite, emailResult } = await createSplitSheetSubmission(req.body, req);
+    if (collectByInvite) {
+      queueGaEvent(req, "split_sheet_sent", {
+        method: "invite",
+        contributor_count: Array.isArray(payload.contributors) ? payload.contributors.length : undefined
+      });
+    }
 
     res.render("success", {
       title: collectByInvite ? "Split Sheet created. Signature invites sent." : "Split Sheet submitted",

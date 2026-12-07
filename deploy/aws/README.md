@@ -38,6 +38,7 @@ The ECS task definition is built around:
 - `AUTH_DEBUG=false`
 - `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` when checkout is live
 - optional `STRIPE_CREATOR_PRICE_ID`, `STRIPE_CREATOR_ANNUAL_PRICE_ID`, `STRIPE_STUDIO_PRO_PRICE_ID`, and `STRIPE_STUDIO_ANNUAL_PRICE_ID` for fixed Stripe Price IDs
+- `GA_MEASUREMENT_ID=G-CZ4VX4CDFS` for the Split Sheet Studio GA4 web stream. This is a public client ID, so it belongs in the task definition `environment` block, not Secrets Manager. Hosts whose name starts with `staging.` do not render the tag. Merging to `main` does not deploy this service; register a new task definition and update the ECS service after the image is published.
 
 ## AWS services used
 - `Route 53`
