@@ -207,6 +207,7 @@ const stripeEnabled = Boolean(stripeClient);
 
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
+app.locals.siteSchema = require("./content/site-schema");
 if (trustProxy) {
   app.set("trust proxy", 1);
 }

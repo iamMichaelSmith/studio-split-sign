@@ -8,11 +8,13 @@
   <meta property="og:type" content="website"><meta property="og:title" content="As Featured On | Split Sheet Studio"><meta property="og:description" content="Directories and launch platforms featuring Split Sheet Studio."><meta property="og:url" content="https://splitsheetstudio.com/featured"><meta property="og:image" content="<%= socialImageUrl %>">
   <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="As Featured On | Split Sheet Studio"><meta name="twitter:description" content="Directories and launch platforms featuring Split Sheet Studio."><meta name="twitter:image" content="<%= socialImageUrl %>">
   <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/premium.css">
+  <script nonce="<%= cspNonce %>" type="application/ld+json"><%- siteSchema.jsonLdScript(siteSchema.featuredGraph(supportEmail)) %></script>
 </head>
 <body class="premium-site"><div class="premium-shell">
   <%- include('partials/site-nav') %>
   <main class="featured-page premium-container">
     <section class="featured-hero">
+      <%- siteSchema.breadcrumbHtml([{ name: "Home", href: "/" }, { name: "As featured on" }]) %>
       <div class="section-kicker">Press</div>
       <h1>As featured on</h1>
       <p>Split Sheet Studio appears in a handful of SaaS and maker directories that help independent artists and studio teams find practical session tools. These are the public listings and badges we keep on the record.</p>
