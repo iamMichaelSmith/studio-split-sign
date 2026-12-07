@@ -9,12 +9,14 @@
   <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Split Sheet Studio Windows VST3 Plugin"><meta name="twitter:description" content="Create music split sheets directly inside compatible Windows VST3 DAWs."><meta name="twitter:image" content="<%= socialImageUrl %>">
   <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/premium.css">
   <link rel="stylesheet" href="/plugin-skins.css">
+  <script nonce="<%= cspNonce %>" type="application/ld+json"><%- siteSchema.jsonLdScript(siteSchema.pluginGraph(supportEmail)) %></script>
 </head>
 <body class="premium-site"><div class="premium-shell">
   <%- include('partials/site-nav') %>
   <main class="store-page">
     <section class="store-hero premium-container">
       <div>
+        <%- siteSchema.breadcrumbHtml([{ name: "Home", href: "/" }, { name: "Windows plugin" }]) %>
         <div class="eyebrow"><span class="eyebrow-dot"></span> Windows VST3 · Version <%= pluginVersionLabel %></div>
         <h1>Get Split Sheet Studio<br><span>inside your DAW.</span></h1>
         <p class="hero-lede">Install the Windows plugin, sign in with your hosted account, create a split sheet, send remote signature links, and confirm the final PDF delivery.</p>
@@ -69,13 +71,7 @@
     <section class="premium-section premium-container faq-section">
       <div class="section-kicker">Download notes</div>
       <h2>What to know before installing.</h2>
-      <div class="faq-grid">
-        <article><h3>Is the installer signed?</h3><p>Yes. The Windows installer, VST3 plugin, and standalone app are digitally signed by Blak Marigold Pro LLC. Download the current release from your account.</p></article>
-        <article><h3>Can I upgrade from my account?</h3><p>Yes. Creator and Studio checkout is available from the account Plans tab and the pricing page.</p></article>
-        <article><h3>Do plugin updates auto-install?</h3><p>No. The plugin checks for updates and opens the download. The user closes the DAW and runs the installer.</p></article>
-        <article><h3>Which DAWs are supported?</h3><p>The current download supports 64-bit Windows DAWs that host VST3 effects, including Studio One, Ableton Live, FL Studio, Cubase, Nuendo, REAPER, Bitwig Studio, Cakewalk Sonar, Mixcraft, Waveform, Reason, Samplitude, and Adobe Audition. Pro Tools requires AAX, and BandLab web/mobile do not host desktop VST3 plugins.</p></article>
-        <article><h3>Where do I report issues?</h3><p>Email <a href="mailto:<%= supportEmail %>"><%= supportEmail %></a> with your DAW, Windows version, and what happened.</p></article>
-      </div>
+      <div class="faq-grid"><%- siteSchema.faqGridHtml(siteSchema.pluginFaqs(supportEmail)) %></div>
     </section>
   </main>
   <%- include('partials/site-footer') %>

@@ -8,10 +8,12 @@
   <meta property="og:type" content="website"><meta property="og:title" content="Contact Split Sheet Studio"><meta property="og:description" content="Email Split Sheet Studio / Blak Marigold Studio in Manor, Texas."><meta property="og:url" content="https://splitsheetstudio.com/contact"><meta property="og:image" content="<%= socialImageUrl %>">
   <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Contact Split Sheet Studio"><meta name="twitter:description" content="Email support and studio contact for Split Sheet Studio."><meta name="twitter:image" content="<%= socialImageUrl %>">
   <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/premium.css">
+  <script nonce="<%= cspNonce %>" type="application/ld+json"><%- siteSchema.jsonLdScript(siteSchema.contactGraph(supportEmail)) %></script>
 </head>
 <body class="premium-site"><div class="premium-shell">
   <%- include('partials/site-nav') %>
   <main class="premium-container legal-page">
+    <%- siteSchema.breadcrumbHtml([{ name: "Home", href: "/" }, { name: "Contact" }]) %>
     <section class="legal-hero">
       <div class="section-kicker">Contact</div>
       <h1>Reach the studio that built the app.</h1>
@@ -37,6 +39,10 @@
         <p>Split Sheet Studio was built in a working recording studio in Manor, Texas. The free tier includes three split sheets every month.</p>
         <a class="text-link" href="/about">Read the about page →</a>
       </article>
+    </section>
+    <section class="faq-section" id="faq">
+      <h2>Contact questions</h2>
+      <div class="faq-grid"><%- siteSchema.faqGridHtml(siteSchema.contactFaqs(supportEmail)) %></div>
     </section>
   </main>
   <%- include('partials/site-footer') %>
