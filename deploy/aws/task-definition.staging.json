@@ -192,6 +192,10 @@
         {
           "name": "NOTIFY_EMAIL",
           "value": "blakmarigold@gmail.com"
+        },
+        {
+          "name": "GA_MEASUREMENT_ID",
+          "value": "G-CZ4VX4CDFS"
         }
       ],
       "mountPoints": [],

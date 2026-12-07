@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="/style.css">
   <script nonce="<%= cspNonce %>" src="/site-controls.js" defer></script>
   <link rel="stylesheet" href="/plugin-skins.css">
+  <%- include('partials/analytics') %>
 </head>
 <body>
   <div class="wrap account-wrap">
@@ -326,13 +327,13 @@
             <% if (plan.key === currentPlan.key) { %>
               <p class="plan-badge">Current plan</p>
             <% } else if (billingEnabled && plan.monthlyPriceUsdCents > 0) { %>
-              <form method="post" action="/account/billing/checkout">
+              <form method="post" action="/account/billing/checkout" data-analytics-currency="USD" data-analytics-value="<%= (plan.monthlyPriceUsdCents / 100).toFixed(2) %>" data-analytics-item="<%= plan.key %>">
                 <input type="hidden" name="planKey" value="<%= plan.key %>">
                 <input type="hidden" name="billingInterval" value="month">
                 <button type="submit">Upgrade to <%= plan.name %> monthly</button>
               </form>
               <% if (plan.annualPriceLabel) { %>
-                <form method="post" action="/account/billing/checkout">
+                <form method="post" action="/account/billing/checkout" data-analytics-currency="USD" data-analytics-value="<%= (plan.annualPriceUsdCents / 100).toFixed(2) %>" data-analytics-item="<%= plan.key %>">
                   <input type="hidden" name="planKey" value="<%= plan.key %>">
                   <input type="hidden" name="billingInterval" value="year">
                   <button class="secondary-button" type="submit">Choose annual</button>
