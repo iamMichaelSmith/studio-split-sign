@@ -235,11 +235,11 @@ app.use((req, res, next) => {
   res.setHeader("Content-Security-Policy", [
     "default-src 'self'",
     "base-uri 'self'",
-    "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.g.doubleclick.net",
+    "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://www.google.com https://www.googletagmanager.com https://*.g.doubleclick.net",
     "font-src 'self' data:",
     "form-action 'self' https://checkout.stripe.com https://billing.stripe.com",
     "frame-ancestors 'none'",
-    "img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com",
+    "img-src 'self' data: blob: https://www.google-analytics.com https://analytics.google.com https://www.google.com https://www.googletagmanager.com",
     "media-src 'self'",
     "object-src 'none'",
     `script-src 'self' 'nonce-${res.locals.cspNonce}' https://www.googletagmanager.com`,
