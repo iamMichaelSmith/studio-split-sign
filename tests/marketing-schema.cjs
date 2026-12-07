@@ -58,6 +58,8 @@ function assertOrganization(nodes) {
   assert.ok(org);
   assert.equal(org.url, "https://splitsheetstudio.com");
   assert.equal(org.logo.url, "https://splitsheetstudio.com/split-sheet-studio-logo.png");
+  assert.equal(org.legalName, "Blak Marigold Studio");
+  assert.deepEqual(org.sameAs, ["https://www.blakmarigold.com/"]);
   assert.equal(org.email, "Contact@blakmarigold.com");
   assert.equal(org.address.streetAddress, "14321 James Buchanan St");
   assert.equal(org.address.addressLocality, "Manor");

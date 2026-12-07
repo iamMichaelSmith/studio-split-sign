@@ -22,6 +22,7 @@ function organizationNode(email = DEFAULT_EMAIL) {
     "@type": "Organization",
     "@id": ORGANIZATION_ID,
     name: "Split Sheet Studio",
+    legalName: "Blak Marigold Studio",
     url: SITE,
     logo: {
       "@type": "ImageObject",
