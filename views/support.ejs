@@ -8,18 +8,16 @@
   <meta property="og:type" content="website"><meta property="og:title" content="Split Sheet Studio Support"><meta property="og:description" content="Help with setup, signing, downloads, DAW rescans, remote signatures, and final split-sheet records."><meta property="og:url" content="https://splitsheetstudio.com/support"><meta property="og:image" content="<%= socialImageUrl %>">
   <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Split Sheet Studio Support"><meta name="twitter:description" content="Support for music split sheets, DAW setup, signatures, and final PDF records."><meta name="twitter:image" content="<%= socialImageUrl %>">
   <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/premium.css">
+  <script nonce="<%= cspNonce %>" type="application/ld+json"><%- siteSchema.jsonLdScript(siteSchema.supportGraph({ supportEmail, pluginVersionLabel, appUrl })) %></script>
 </head>
 <body class="premium-site"><div class="premium-shell">
   <%- include('partials/site-nav') %>
   <main class="premium-container legal-page">
+    <%- siteSchema.breadcrumbHtml([{ name: "Home", href: "/" }, { name: "Support" }]) %>
     <section class="legal-hero"><div class="section-kicker">Support</div><h1>Keep the session moving.</h1><p>Quick answers for account access, Windows installation, DAW rescans, remote signatures, and completed split-sheet records.</p></section>
-    <section class="faq-grid">
-      <article><h2>Install the Windows plugin</h2><p>Download version <%= pluginVersionLabel %> from the Windows plugin page, run the installer, then restart or rescan your 64-bit Windows DAW. The installer includes the VST3 plugin and standalone app.</p><a class="text-link" href="/plugin">Open Windows downloads →</a></article>
-      <article><h2>Sign in or recover access</h2><p>Create an account in the hosted app, verify your email, and use the same credentials in the plugin. Password reset links are available from the sign-in screen.</p><a class="text-link" href="<%= appUrl %>/forgot-password">Reset a password →</a></article>
-      <article><h2>Collect remote signatures</h2><p>Select invite-based signing when contributors are in another studio or state. Every signer receives a secure link, pending collaborators get reminder emails a few times until they sign, and the final packet is issued only after all required signatures are complete.</p></article>
-      <article><h2>Correct a completed split</h2><p>Use the revision link from the completed email. A revision creates a new request and preserves the prior signed record instead of changing it in place.</p></article>
-      <article><h2>Find the plugin in your DAW</h2><p>Restart the DAW, rescan VST3 plugins, and confirm the standard VST3 folder is enabled. The Windows plugin targets VST3 hosts such as Studio One, Ableton Live, FL Studio, Cubase, Nuendo, REAPER, Bitwig Studio, Cakewalk Sonar, Mixcraft, Waveform, Reason, Samplitude, and Adobe Audition. Pro Tools requires AAX, Logic Pro requires Audio Units, and BandLab web/mobile do not host desktop VST3 plugins.</p></article>
-      <article><h2>Need direct help?</h2><p>Email your Windows version, DAW name and version, Split Sheet Studio version, and a short description of what happened.</p><a class="text-link" href="mailto:<%= supportEmail %>"><%= supportEmail %> →</a></article>
+    <section class="faq-section" id="faq">
+      <h2>Common support questions</h2>
+      <div class="faq-grid"><%- siteSchema.faqGridHtml(siteSchema.supportFaqs({ supportEmail, pluginVersionLabel, appUrl })) %></div>
     </section>
   </main>
   <%- include('partials/site-footer') %>

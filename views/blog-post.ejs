@@ -14,7 +14,7 @@
 <body class="premium-site"><div class="premium-shell">
   <%- include('partials/site-nav') %>
   <main class="premium-container article-page">
-    <a class="article-back" href="<%= blogUrl %>">← Blog</a>
+    <%- siteSchema.breadcrumbHtml([{ name: "Home", href: "/" }, { name: "Blog", href: blogUrl }, { name: post.title }]) %>
     <article class="premium-article">
       <header>
         <div class="pill"><%= post.category %></div>

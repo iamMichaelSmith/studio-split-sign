@@ -576,7 +576,7 @@ function renderGreenLightQuestions(config) {
 }
 
 function renderFaqs(faqs) {
-  return `<section class="blog-faq" id="frequently-asked-questions"><h2>Frequently asked questions</h2>${faqs.map((faq) => `<details><summary>${faq.question}</summary><p>${faq.answer}</p></details>`).join("")}</section>`;
+  return `<section class="blog-faq" id="frequently-asked-questions"><h2>Frequently asked questions</h2>${faqs.map((faq) => `<details open><summary>${faq.question}</summary><p>${faq.answer}</p></details>`).join("")}</section>`;
 }
 
 function renderSources(sourceKeys) {
@@ -1282,7 +1282,9 @@ const blogPosts = [
     relatedArticles: [
       ["Understand writer and publisher share displays", "songwriting-splits-writer-share-publisher-share"],
       ["Collect signatures from remote collaborators", "remote-collaboration-split-sheets"],
-      ["Separate producer fees, points, and songwriting shares", "producer-splits-explained"]
+      ["Separate producer fees, points, and songwriting shares", "producer-splits-explained"],
+      ["Fill a music split sheet template", "music-split-sheet-template"],
+      ["Make a songwriter split sheet", "how-to-make-a-songwriter-split-sheet"]
     ],
     cta: { title: "Put the agreed splits in writing", description: "Choose the rights your packet covers, record the agreed shares, and collect signatures with Split Sheet Studio. Keep producer fees, royalties, and other contract terms documented alongside it.", label: "Create a split sheet →" },
     title: "What Is a Split Sheet in Music? The Complete Creator Guide",
@@ -1322,7 +1324,7 @@ const blogPosts = [
     showStudioSpotlight: false,
     showPluginCta: false,
     scopeNote: "U.S. publishing context. The payment example is fictional; registration formats and administration agreements determine how actual shares are entered and paid.",
-    relatedArticles: [["See a filled composition split example","what-is-a-split-sheet-in-music"],["Separate composition and recording rights","master-rights-vs-publishing-rights"],["Prepare for MLC registration","the-mlc-mechanical-royalties-guide"]],
+    relatedArticles: [["See a filled composition split example","what-is-a-split-sheet-in-music"],["Separate composition and recording rights","master-rights-vs-publishing-rights"],["Prepare for MLC registration","the-mlc-mechanical-royalties-guide"],["Use a music split sheet template","music-split-sheet-template"]],
     cta: {"title":"Document the agreement before entering registrations","description":"Record the agreed contributors, shares, and publishing details, then use each organization’s instructions to translate that record.","label":"Start a split sheet"},
     title: "Songwriting Splits Explained: Writer Share, Publisher Share, and 100% Totals",
     excerpt: "A plain-English explanation of writer share, publisher share, self-publishing, PRO registration scales, and why clean totals matter.",
@@ -1803,7 +1805,7 @@ const blogPosts = [
     faqs: [{"question":"How much does Spotify pay per stream?","answer":"Spotify says there is no fixed per stream rate. It pays rights holders by streamshare. Any per stream figure is an average someone calculated from their own statements, and it varies by country, subscription mix, deals and month."},{"question":"What is the 1,000 stream rule?","answer":"Since April 2024, a track needs at least 1,000 streams in the previous 12 months to generate recording royalties on Spotify. Music Business Worldwide reports there is also an undisclosed minimum number of unique listeners."},{"question":"Does Spotify pay songwriters?","answer":"Spotify says it does not pay artists or songwriters directly. Songwriter money flows through publishers, PROs and, in the U.S., The MLC for mechanicals. Your split sheet shares are what those organizations use to divide it."},{"question":"Why did my distributor pay me less than my stream count suggests?","answer":"Your distributor or label pays you after its own fees or percentage, and it may hold small balances until you reach a withdrawal minimum. Check your distributor's terms."},{"question":"Can I see a real per stream rate?","answer":"Divide what you were paid for a track in a month by the streams it had that month on your own statement. That gives your effective rate for that period only."},{"question":"What does the calculator do?","answer":"It splits an amount you enter, such as a royalty payment, by the percentages you enter, and warns you if the shares do not total 100 percent. It does not estimate Spotify earnings."}],
     sources: ["spotifyPaySrc1","spotifyPaySrc2","spotifyPaySrc3","spotifyPaySrc4","spotifyPaySrc5","spotifyPaySrc6","spotifyPaySrc7"]
   }),
-
+  ...require("./template-songwriter-posts").map((config) => createPost(config))
 ];
 
 function withReadingMeta(post) {
@@ -1836,7 +1838,7 @@ function withReadingMeta(post) {
             url: "https://splitsheetstudio.com",
             logo: { "@type": "ImageObject", url: "https://splitsheetstudio.com/split-sheet-studio-logo.png" }
           },
-          keywords: post.primaryKeyword,
+          keywords: [post.primaryKeyword, ...(Array.isArray(post.secondaryKeywords) ? post.secondaryKeywords : [])].filter(Boolean).join(", "),
           isPartOf: { "@type": "Blog", name: "Split Sheet Studio Blog", url: "https://splitsheetstudio.com/blog" },
           about: [
             { "@type": "Thing", name: "music split sheets" },
@@ -1848,8 +1850,9 @@ function withReadingMeta(post) {
         {
           "@type": "BreadcrumbList",
           itemListElement: [
-            { "@type": "ListItem", position: 1, name: "Blog", item: "https://splitsheetstudio.com/blog" },
-            { "@type": "ListItem", position: 2, name: post.title, item: `https://splitsheetstudio.com/blog/${post.slug}` }
+            { "@type": "ListItem", position: 1, name: "Home", item: "https://splitsheetstudio.com/" },
+            { "@type": "ListItem", position: 2, name: "Blog", item: "https://splitsheetstudio.com/blog" },
+            { "@type": "ListItem", position: 3, name: post.title, item: `https://splitsheetstudio.com/blog/${post.slug}` }
           ]
         },
         {
