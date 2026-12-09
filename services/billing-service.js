@@ -1,5 +1,6 @@
 const crypto = require('node:crypto');
 const { ApiAuthError } = require('./auth-service');
+const { monthlySheetLimitRank } = require('./plan-service');
 
 function createBillingService({ stripe, auth, store, plans, priceId, baseUrl }) {
   function planForSubscription(subscription) {
@@ -33,7 +34,7 @@ function createBillingService({ stripe, auth, store, plans, priceId, baseUrl }) 
     if(user.stripeCustomerId && user.stripeCustomerId !== customer) throw new Error('Billing customer mismatch');
     const subs=await subscriptions(customer);
     const entitled=subs.map(sub=>({sub,plan:planForSubscription(sub)})).filter(row=>row.plan)
-      .sort((a,b)=>b.plan.monthlySheetLimit-a.plan.monthlySheetLimit || b.sub.created-a.sub.created);
+      .sort((a,b)=>monthlySheetLimitRank(b.plan.monthlySheetLimit)-monthlySheetLimitRank(a.plan.monthlySheetLimit) || b.sub.created-a.sub.created);
     const current=entitled[0];
     return auth.updateUserBilling({userId:user.id,planKey:current?.plan.key || 'free',stripeCustomerId:customer,stripeSubscriptionId:current?.sub.id || null});
   }

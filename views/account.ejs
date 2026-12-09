@@ -305,7 +305,7 @@
           <div class="stat-label">Plan options</div>
           <h2>Upgrade when your session volume grows</h2>
           <p class="small">Use these plans when you need more monthly split sheets or the studio toolkit in your workflow.</p>
-          <p class="small">One credit is used when you first send a split sheet, including pending signatures. Limits reset each calendar month in UTC. Archiving or deleting a sheet does not restore a credit.</p>
+          <p class="small">One credit is used when you first send a split sheet, including pending signatures. Free and Creator allowances reset each calendar month in UTC. Studio has no monthly cap. Archiving or deleting a sheet does not restore a credit.</p>
         </div>
       </div>
       <div class="grid">
@@ -319,7 +319,7 @@
             <% } else { %>
               <p class="deal-price"><strong><%= plan.priceLabel %></strong></p>
             <% } %>
-            <p class="small"><%= plan.monthlySheetLimit %> split sheets/month</p>
+            <p class="small"><%= plan.monthlySheetLimitLabel %> split sheets/month</p>
             <% if (plan.annualPriceLabel) { %>
               <p class="small"><% if (plan.annualCompareAtPriceLabel) { %><s><%= plan.annualCompareAtPriceLabel %></s> <% } %><%= plan.annualPriceLabel %> annual launch option</p>
             <% } %>
