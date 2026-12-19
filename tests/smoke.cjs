@@ -112,6 +112,29 @@ async function main() {
     if (!pricingHtml.includes('No paid checkout required')) throw new Error('pricing page should not require paid checkout for Free');
     if (!pricingHtml.includes('Pending signers get reminder emails')) throw new Error('pricing page should mention signer reminders');
     if (pricingHtml.includes('$29')) throw new Error('pricing page should not advertise a separate plugin license');
+    if (!pricingHtml.includes('50 split sheets sent per month')) throw new Error('pricing page should advertise the Creator allowance');
+    if (!pricingHtml.includes('Unlimited split sheets sent per month')) throw new Error('pricing page should advertise unlimited Studio sheets');
+    if (!pricingHtml.includes('unlimited split sheets sent per month')) throw new Error('pricing FAQ should describe unlimited Studio sheets');
+    if (pricingHtml.includes('25 split sheets') || pricingHtml.includes('150 split sheets')) throw new Error('pricing page still advertises the old monthly caps');
+    if (pricingHtml.includes('null split') || pricingHtml.includes('of null')) throw new Error('pricing page rendered an empty monthly cap');
+
+    const marketingHeaders = { 'x-forwarded-host': 'splitsheetstudio.test' };
+    const homeHtml = await (await fetch(`http://127.0.0.1:${port}/`, { headers: marketingHeaders })).text();
+    if (!homeHtml.includes('Creator at $7/month for 50 sheets') || !homeHtml.includes('Studio at $19/month for unlimited sheets')) {
+      throw new Error('homepage launch card should describe the new Creator and Studio allowances');
+    }
+    const aboutHtml = await (await fetch(`http://127.0.0.1:${port}/about`)).text();
+    if (!aboutHtml.includes('Creator includes 50 split sheets sent per month') || !aboutHtml.includes('Studio includes unlimited split sheets sent per month')) {
+      throw new Error('about page should describe the new Creator and Studio allowances');
+    }
+    const productFactsResponse = await fetch(`http://127.0.0.1:${port}/llms.txt`, { headers: marketingHeaders });
+    if (!productFactsResponse.ok) throw new Error('llms.txt failed');
+    const productFacts = await productFactsResponse.text();
+    if (!productFacts.includes('$7/month or $70/year for 50 split sheets sent per month')) throw new Error('llms.txt Creator allowance mismatch');
+    if (!productFacts.includes('$19/month or $190/year for unlimited split sheets sent per month')) throw new Error('llms.txt Studio allowance mismatch');
+    if (productFacts.includes('25 completed') || productFacts.includes('150 completed') || productFacts.includes('for 25 ') || productFacts.includes('for 150 ')) {
+      throw new Error('llms.txt still advertises the old monthly caps');
+    }
 
     const separatePluginCheckout = await fetch(`http://127.0.0.1:${port}/buy/plugin`, {
       method: 'POST',
@@ -678,8 +701,15 @@ async function main() {
     if (vstHtml.includes('Download Windows installer')) throw new Error('Free account should not see plugin installer action');
 
     const plansPage = await fetch(`http://127.0.0.1:${port}/account?tab=plans`, { headers: { cookie } });
-    if (!plansPage.ok || !(await plansPage.text()).includes('Upgrade to Creator monthly')) {
+    const plansHtml = await plansPage.text();
+    if (!plansPage.ok || !plansHtml.includes('Upgrade to Creator monthly')) {
       throw new Error('account Plans tab failed');
+    }
+    if (!plansHtml.includes('50 split sheets/month') || !plansHtml.includes('Unlimited split sheets/month')) {
+      throw new Error('account Plans tab should show Creator 50 and unlimited Studio');
+    }
+    if (plansHtml.includes('25 split sheets') || plansHtml.includes('150 split sheets') || plansHtml.includes('null split')) {
+      throw new Error('account Plans tab still shows an old or empty monthly cap');
     }
 
     const revisionPage = await fetch(`http://127.0.0.1:${port}/split-sheet/revise/${created.splitSheet.id}/${revisionToken}`, {

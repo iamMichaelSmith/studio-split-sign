@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const Database = require('better-sqlite3');
 const { createAuthService } = require('../services/auth-service');
-const { PLAN_DEFINITIONS, UNLIMITED_MONTHLY_SHEET_LIMIT, buildUsageSummary, planForUser } = require('../services/plan-service');
+const { PLAN_DEFINITIONS, buildUsageSummary, planForUser } = require('../services/plan-service');
 const { validateProductionRuntime } = require('../services/runtime-config');
 
 function fixture(options = {}) {
@@ -293,26 +293,113 @@ test('production contact export token must be strong when configured', () => {
   }), /CONTACT_EXPORT_TOKEN must be at least 32 characters/);
 });
 
+function sheetsInNovember(count, status = 'submitted') {
+  return Array.from({ length: count }, () => ({
+    type: 'split-sheet',
+    status,
+    createdAt: '2026-11-02T00:00:00.000Z'
+  }));
+}
+
 test('launch pricing model is wired into plan definitions', () => {
   assert.equal(PLAN_DEFINITIONS.free.monthlySheetLimit, 3);
+  assert.equal(PLAN_DEFINITIONS.free.monthlySheetLimitLabel, '3');
   assert.equal(PLAN_DEFINITIONS.creator.monthlyPriceUsdCents, 700);
   assert.equal(PLAN_DEFINITIONS.creator.annualPriceUsdCents, 7000);
-  assert.equal(PLAN_DEFINITIONS.creator.monthlySheetLimit, 25);
+  assert.equal(PLAN_DEFINITIONS.creator.priceLabel, '$7/mo');
+  assert.equal(PLAN_DEFINITIONS.creator.annualPriceLabel, '$70/yr');
+  assert.equal(PLAN_DEFINITIONS.creator.compareAtPriceLabel, '$10/mo');
+  assert.equal(PLAN_DEFINITIONS.creator.annualCompareAtPriceLabel, '$100/yr');
+  assert.equal(PLAN_DEFINITIONS.creator.stripePriceEnv, 'STRIPE_CREATOR_PRICE_ID');
+  assert.equal(PLAN_DEFINITIONS.creator.annualStripePriceEnv, 'STRIPE_CREATOR_ANNUAL_PRICE_ID');
+  assert.equal(PLAN_DEFINITIONS.creator.monthlySheetLimit, 50);
+  assert.equal(PLAN_DEFINITIONS.creator.monthlySheetLimitLabel, '50');
   assert.equal(PLAN_DEFINITIONS.studio_pro.name, 'Studio');
   assert.equal(PLAN_DEFINITIONS.studio_pro.monthlyPriceUsdCents, 1900);
   assert.equal(PLAN_DEFINITIONS.studio_pro.annualPriceUsdCents, 19000);
-  assert.equal(PLAN_DEFINITIONS.studio_pro.monthlySheetLimit, 150);
+  assert.equal(PLAN_DEFINITIONS.studio_pro.priceLabel, '$19/mo');
+  assert.equal(PLAN_DEFINITIONS.studio_pro.annualPriceLabel, '$190/yr');
+  assert.equal(PLAN_DEFINITIONS.studio_pro.compareAtPriceLabel, '$30/mo');
+  assert.equal(PLAN_DEFINITIONS.studio_pro.annualCompareAtPriceLabel, '$300/yr');
+  assert.equal(PLAN_DEFINITIONS.studio_pro.stripePriceEnv, 'STRIPE_STUDIO_PRO_PRICE_ID');
+  assert.equal(PLAN_DEFINITIONS.studio_pro.annualStripePriceEnv, 'STRIPE_STUDIO_ANNUAL_PRICE_ID');
+  assert.equal(PLAN_DEFINITIONS.studio_pro.monthlySheetLimit, null);
+  assert.equal(PLAN_DEFINITIONS.studio_pro.monthlySheetLimitLabel, 'Unlimited');
+});
+
+test('monthly allowances cap Free at 3 and Creator at 50, and leave Studio unlimited', () => {
+  const now = new Date('2026-11-15T12:00:00.000Z');
+  const free = buildUsageSummary({ planKey: 'free' }, sheetsInNovember(3), now);
+  assert.equal(free.limit, 3);
+  assert.equal(free.remaining, 0);
+  assert.equal(free.percentUsed, 100);
+  assert.equal(free.canCreate, false);
+  assert.equal(free.unlimited, false);
+  assert.equal(free.limitLabel, '3');
+
+  const creatorUnder = buildUsageSummary({ planKey: 'creator' }, sheetsInNovember(49), now);
+  assert.equal(creatorUnder.limit, 50);
+  assert.equal(creatorUnder.remaining, 1);
+  assert.equal(creatorUnder.canCreate, true);
+  assert.equal(creatorUnder.percentUsed, 98);
+
+  const creatorAtCap = buildUsageSummary({ planKey: 'creator' }, [
+    ...sheetsInNovember(50),
+    { type: 'split-sheet', status: 'draft', createdAt: '2026-11-03T00:00:00.000Z' },
+    { type: 'split-sheet', status: 'submitted', createdAt: '2026-10-03T00:00:00.000Z' }
+  ], now);
+  assert.equal(creatorAtCap.used, 50);
+  assert.equal(creatorAtCap.remaining, 0);
+  assert.equal(creatorAtCap.canCreate, false);
+  assert.equal(creatorAtCap.percentUsed, 100);
+
+  const studio = buildUsageSummary({ planKey: 'studio_pro' }, sheetsInNovember(500), now);
+  assert.equal(studio.plan.key, 'studio_pro');
+  assert.equal(studio.used, 500);
+  assert.equal(studio.limit, null);
+  assert.equal(studio.remaining, null);
+  assert.equal(studio.percentUsed, 0);
+  assert.equal(studio.unlimited, true);
+  assert.equal(studio.canCreate, true);
+  assert.equal(studio.limitLabel, 'Unlimited');
+  const serialized = JSON.stringify(studio);
+  assert.equal(serialized.includes('Infinity'), false);
+  assert.match(serialized, /"limit":null/);
+  assert.match(serialized, /"unlimited":true/);
+  assert.doesNotMatch(serialized, /of null/);
 });
 
 test('unlimited usage preserves the account plan while removing the monthly cap', () => {
   const usage = buildUsageSummary(
     { planKey: 'creator' },
-    [],
+    sheetsInNovember(80),
     new Date('2026-11-15T12:00:00.000Z'),
     { unlimited: true }
   );
   assert.equal(usage.plan.key, 'creator');
-  assert.equal(usage.limit, UNLIMITED_MONTHLY_SHEET_LIMIT);
+  assert.equal(usage.limit, null);
+  assert.equal(usage.remaining, null);
+  assert.equal(usage.percentUsed, 0);
+  assert.equal(usage.limitLabel, 'Unlimited');
   assert.equal(usage.unlimited, true);
   assert.equal(usage.canCreate, true);
+});
+
+test('the higher monthly allowance wins when complimentary access and billing differ', () => {
+  assert.equal(planForUser({
+    planKey: 'creator',
+    complimentaryActive: true,
+    complimentaryPlanKey: 'studio_pro'
+  }).key, 'studio_pro');
+  assert.equal(planForUser({
+    planKey: 'studio_pro',
+    complimentaryActive: true,
+    complimentaryPlanKey: 'creator'
+  }).key, 'studio_pro');
+  assert.equal(planForUser({
+    planKey: 'studio_pro',
+    complimentaryActive: true,
+    complimentaryPlanKey: 'free'
+  }).key, 'studio_pro');
+  assert.equal(planForUser({ planKey: 'creator' }).monthlySheetLimit, 50);
 });

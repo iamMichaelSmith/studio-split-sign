@@ -17,7 +17,7 @@ const PLAN_DEFINITIONS = {
   creator: {
     key: "creator",
     name: "Creator",
-    monthlySheetLimit: 25,
+    monthlySheetLimit: 50,
     monthlyPriceUsdCents: 700,
     annualPriceUsdCents: 7000,
     stripePriceEnv: "STRIPE_CREATOR_PRICE_ID",
@@ -32,7 +32,8 @@ const PLAN_DEFINITIONS = {
   studio_pro: {
     key: "studio_pro",
     name: "Studio",
-    monthlySheetLimit: 150,
+    // null is the unlimited monthly allowance. Do not substitute 0.
+    monthlySheetLimit: null,
     monthlyPriceUsdCents: 1900,
     annualPriceUsdCents: 19000,
     stripePriceEnv: "STRIPE_STUDIO_PRO_PRICE_ID",
@@ -46,7 +47,25 @@ const PLAN_DEFINITIONS = {
   }
 };
 
+// Historical sentinel kept for callers that still compare against a finite stand-in.
+// Usage summaries and plan definitions use null for unlimited instead.
 const UNLIMITED_MONTHLY_SHEET_LIMIT = 2147483647;
+
+function isUnlimitedMonthlySheetLimit(limit) {
+  return limit == null || limit === Infinity;
+}
+
+function formatMonthlySheetLimit(limit) {
+  return isUnlimitedMonthlySheetLimit(limit) ? "Unlimited" : String(limit);
+}
+
+function monthlySheetLimitRank(limit) {
+  return isUnlimitedMonthlySheetLimit(limit) ? Number.POSITIVE_INFINITY : Number(limit);
+}
+
+for (const plan of Object.values(PLAN_DEFINITIONS)) {
+  plan.monthlySheetLimitLabel = formatMonthlySheetLimit(plan.monthlySheetLimit);
+}
 
 function normalizePlanKey(value) {
   const key = String(value || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
@@ -59,7 +78,9 @@ function planForUser(user = {}) {
     ? PLAN_DEFINITIONS[normalizePlanKey(user.complimentaryPlanKey)]
     : null;
   if (!complimentaryPlan) return billingPlan;
-  return complimentaryPlan.monthlySheetLimit > billingPlan.monthlySheetLimit ? complimentaryPlan : billingPlan;
+  return monthlySheetLimitRank(complimentaryPlan.monthlySheetLimit) > monthlySheetLimitRank(billingPlan.monthlySheetLimit)
+    ? complimentaryPlan
+    : billingPlan;
 }
 
 function currentUsageWindow(now = new Date()) {
@@ -87,16 +108,20 @@ function buildUsageSummary(user, splitSheets = [], now = new Date(), { unlimited
   const plan = planForUser(user);
   const window = currentUsageWindow(now);
   const used = splitSheets.filter((doc) => isBillableSplitSheet(doc) && isInUsageWindow(doc, window)).length;
-  const limit = unlimited ? UNLIMITED_MONTHLY_SHEET_LIMIT : Number(plan.monthlySheetLimit);
+  const isUnlimited = Boolean(unlimited) || isUnlimitedMonthlySheetLimit(plan.monthlySheetLimit);
+  const limit = isUnlimited ? null : Number(plan.monthlySheetLimit);
+  const remaining = isUnlimited ? null : Math.max(0, limit - used);
+  const percentUsed = !isUnlimited && limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 0;
   return {
     plan,
     window,
     used,
     limit,
-    remaining: Math.max(0, limit - used),
-    percentUsed: limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 0,
-    canCreate: unlimited || used < limit,
-    unlimited
+    limitLabel: formatMonthlySheetLimit(isUnlimited ? null : limit),
+    remaining,
+    percentUsed,
+    canCreate: isUnlimited || used < limit,
+    unlimited: isUnlimited
   };
 }
 
@@ -105,6 +130,9 @@ module.exports = {
   UNLIMITED_MONTHLY_SHEET_LIMIT,
   buildUsageSummary,
   currentUsageWindow,
+  formatMonthlySheetLimit,
+  isUnlimitedMonthlySheetLimit,
+  monthlySheetLimitRank,
   normalizePlanKey,
   planForUser
 };

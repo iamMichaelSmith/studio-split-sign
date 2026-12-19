@@ -1,5 +1,5 @@
 const path = require('node:path');
-const { PLAN_DEFINITIONS, planForUser } = require('./plan-service');
+const { PLAN_DEFINITIONS, formatMonthlySheetLimit, planForUser } = require('./plan-service');
 
 const escape = value => String(value || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const HEROES = ['session', 'collaboration', 'vault', 'skins', 'profiles', 'next-session'];
@@ -70,7 +70,7 @@ function journeyEmail({ journey, step, user, contact, invitation, activity = {},
       '/split-sheet', 'Start your next split sheet')
     : message('Make it part of your next session', 'More sheets, the Windows VST3, and less repeat entry.', 'ROOM FOR YOUR NEXT COLLABORATION', 'Ready to make this a studio habit?',
       ['If Split Sheet Studio fits the way you work, Creator gives you more room for regular sessions, plus the Windows VST3 plugin and approved collaborator profiles.', 'Choose the plan that fits your workload. Your Free account remains available if you are still getting started.'],
-      [`Free: ${free.monthlySheetLimit} new sheets per month on the website.`, `Creator: ${creator.monthlySheetLimit} sheets per month, plus the Windows plugin and approved profiles.`, `Studio: ${studio.monthlySheetLimit} sheets per month, with the same paid workflow tools for a busier schedule.`],
+      [`Free: ${formatMonthlySheetLimit(free.monthlySheetLimit)} new sheets per month on the website.`, `Creator: ${formatMonthlySheetLimit(creator.monthlySheetLimit)} sheets per month, plus the Windows plugin and approved profiles.`, `Studio: ${formatMonthlySheetLimit(studio.monthlySheetLimit)} sheets per month, with the same paid workflow tools for a busier schedule.`],
       '/account?tab=plans', 'Choose your plan', 'Find the right fit for your studio. Compare current monthly and annual options on the plan page.');
 
   // Finish the invited person's immediate task before starting the upgrade pitch.

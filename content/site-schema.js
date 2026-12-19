@@ -173,7 +173,7 @@ const pricingFaqs = [
   },
   {
     question: "What is the difference between Creator and Studio?",
-    answer: "Creator includes up to 25 split sheets sent per month for artists, producers, and songwriters. Studio raises that to 150 split sheets sent per month for recording studios, engineers, managers, producers, and repeat session teams. Both paid plans include approved collaborator profiles that become reusable only after a collaborator signs."
+    answer: "Creator includes up to 50 split sheets sent per month for artists, producers, and songwriters. Studio includes unlimited split sheets sent per month for recording studios, engineers, managers, producers, and repeat session teams. Both paid plans include approved collaborator profiles that become reusable only after a collaborator signs."
   },
   {
     question: "Does the Free plan require Stripe checkout?",
