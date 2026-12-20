@@ -344,6 +344,34 @@ body.premium-site {
 .footer-grid p { max-width: 270px; color: var(--bm-taupe); font-size: 12px; }
 .footer-bottom { display: flex; justify-content: space-between; gap: 20px; padding-block: 20px 30px; border-top: 1px solid var(--bm-line); color: #796d62; font-size: 10px; }
 
+/* Commercial SEO guide body inside store pages */
+.commercial-guide {
+  max-width: 860px;
+  margin: 8px auto 0;
+  color: #e6ddd2;
+  font-size: 17px;
+  line-height: 1.8;
+}
+.commercial-guide h3 {
+  margin: 36px 0 12px;
+  color: var(--bm-ivory);
+  font-size: 22px;
+  letter-spacing: -.03em;
+}
+.commercial-guide p { margin: 0 0 18px; color: var(--bm-taupe); }
+.commercial-guide ul {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 24px;
+  padding-left: 22px;
+  color: var(--bm-taupe);
+}
+.commercial-guide li strong { color: var(--bm-ivory); }
+.commercial-guide .blog-table-wrap { margin: 20px 0 28px; }
+.requirements-section .commercial-guide,
+.requirements-section .commercial-guide p,
+.requirements-section .commercial-guide li { color: inherit; }
+
 /* Store */
 .store-page { padding-bottom: 40px; }
 .store-hero { min-height: 650px; display: grid; grid-template-columns: 1fr 430px; align-items: center; gap: 100px; padding-block: 90px; }
