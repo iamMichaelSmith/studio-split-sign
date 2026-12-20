@@ -120,6 +120,8 @@ test("free split sheet template landing page and PDF download are available", as
     const bytes = Buffer.from(await pdf.arrayBuffer());
     assert.ok(bytes.length > 1000);
     assert.equal(bytes.subarray(0, 4).toString("utf8"), "%PDF");
+    const pageCount = Number((bytes.toString("latin1").match(/\/Type\s*\/Pages[\s\S]*?\/Count\s+(\d+)/) || [])[1] || 0);
+    assert.equal(pageCount, 2, `expected a 2-page printable template, got ${pageCount}`);
 
     const blog = await (await fetch(`${app.baseUrl}/blog/music-split-sheet-template`, { headers: marketingHost })).text();
     assert.match(blog, /href="\/free-split-sheet-template"/);
