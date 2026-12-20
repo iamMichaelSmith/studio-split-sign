@@ -54,6 +54,7 @@ const {
   splitTotals,
   summarizeSplitSheet
 } = require("./services/split-sheet-service");
+const { getFreeSplitSheetTemplatePdfBuffer } = require("./services/free-template-pdf");
 
 const app = express();
 const PORT = process.env.PORT || 5050;
@@ -273,6 +274,7 @@ app.use((req, res, next) => {
   });
   next();
 });
+app.use(preferNonWwwHost);
 const staticAssetMaxAgeMs = productionRuntime ? 1000 * 60 * 60 * 24 * 30 : 0;
 app.use(express.static(path.join(__dirname, "public"), {
   etag: true,
@@ -701,6 +703,21 @@ function isMarketingHost(req) {
     return false;
   }
   return marketingHosts.has(host);
+}
+
+function isWwwMarketingHost(req) {
+  const host = requestHost(req);
+  if (!host || !rootDomain || host === appHost) {
+    return false;
+  }
+  return host === `www.${rootDomain}`;
+}
+
+function preferNonWwwHost(req, res, next) {
+  if (!isWwwMarketingHost(req)) {
+    return next();
+  }
+  return res.redirect(301, marketingSiteUrl(req.originalUrl || "/"));
 }
 
 function rateLimitHandler(req, res) {
@@ -2727,11 +2744,21 @@ app.get("/robots.txt", (req, res) => {
 });
 app.get("/sitemap.xml", publicPageLimiter, (req, res) => {
   if (!isMarketingHost(req)) return res.status(404).type("text/plain").send("Not found");
-  const staticUrls = ["/", "/pricing", "/plugin", "/blog", "/support", "/about", "/contact", "/featured"].map((pathname) => ({
+  const staticUrls = ["/", "/pricing", "/plugin", "/free-split-sheet-template", "/vst-split-sheet-plugin", "/blog", "/support", "/about", "/contact", "/featured"].map((pathname) => ({
     pathname,
-    lastmod: ["/about", "/contact", "/featured"].includes(pathname) ? "2026-12-04" : "2026-09-13",
+    lastmod: ["/about", "/contact", "/featured"].includes(pathname)
+      ? "2026-12-04"
+      : ["/free-split-sheet-template", "/vst-split-sheet-plugin"].includes(pathname)
+        ? "2026-12-20"
+        : "2026-09-13",
     changefreq: pathname === "/" ? "weekly" : "monthly",
-    priority: pathname === "/" ? "1.0" : pathname === "/featured" ? "0.4" : "0.8"
+    priority: pathname === "/"
+      ? "1.0"
+      : pathname === "/featured"
+        ? "0.4"
+        : ["/free-split-sheet-template", "/vst-split-sheet-plugin"].includes(pathname)
+          ? "0.85"
+          : "0.8"
   }));
   const blogUrls = listPosts().map((post) => ({
     pathname: `/blog/${post.slug}`,
@@ -2770,6 +2797,8 @@ app.get("/llms.txt", publicPageLimiter, (req, res) => {
     `- Homepage: ${marketingSiteUrl("/")}`,
     `- Pricing: ${marketingSiteUrl("/pricing")}`,
     `- Blog: ${marketingSiteUrl("/blog")}`,
+    `- Free split sheet template: ${marketingSiteUrl("/free-split-sheet-template")}`,
+    `- VST and DAW split sheet plugin: ${marketingSiteUrl("/vst-split-sheet-plugin")}`,
     `- Windows plugin downloads: ${marketingSiteUrl("/plugin")}`,
     `- Support: ${marketingSiteUrl("/support")}`,
     `- About: ${marketingSiteUrl("/about")}`,
@@ -2889,6 +2918,30 @@ app.get("/plugin", publicPageLimiter, (req, res) => {
       : (req.webUser ? "Upgrade to download →" : "Create account to get the plugin →"),
     appHealthUrl: `${baseUrl}/health`,
     apiReadyUrl: `${baseUrl}/api/ready`,
+    socialImageUrl: socialImageUrl()
+  });
+});
+app.get("/free-split-sheet-template", publicPageLimiter, (req, res) => {
+  return res.render("free-split-sheet-template", {
+    ...publicNavModel(),
+    socialImageUrl: socialImageUrl()
+  });
+});
+app.get("/free-split-sheet-template.pdf", publicPageLimiter, async (req, res, next) => {
+  try {
+    const pdfBuffer = await getFreeSplitSheetTemplatePdfBuffer();
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", 'attachment; filename="split-sheet-studio-free-template.pdf"');
+    res.setHeader("Content-Length", String(pdfBuffer.length));
+    res.setHeader("Cache-Control", productionRuntime ? "public, max-age=86400, must-revalidate" : "no-store");
+    return res.send(pdfBuffer);
+  } catch (error) {
+    return next(error);
+  }
+});
+app.get("/vst-split-sheet-plugin", publicPageLimiter, (req, res) => {
+  return res.render("vst-split-sheet-plugin", {
+    ...publicNavModel(),
     socialImageUrl: socialImageUrl()
   });
 });

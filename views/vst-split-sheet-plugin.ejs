@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VST Split Sheet Plugin for Your DAW | Split Sheet Studio</title>
+  <meta name="description" content="Capture DAW split sheets with the Split Sheet Studio Windows VST3 plugin. Document credits in-session, validate 100% ownership totals, collect signatures, and keep the web app in sync.">
+  <link rel="canonical" href="https://splitsheetstudio.com/vst-split-sheet-plugin">
+  <meta name="theme-color" content="#171311">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="VST Split Sheet Plugin for Your DAW | Split Sheet Studio">
+  <meta property="og:description" content="Windows VST3 split sheet plugin and web app for producers and engineers who lock ownership before everyone leaves the session.">
+  <meta property="og:url" content="https://splitsheetstudio.com/vst-split-sheet-plugin">
+  <meta property="og:image" content="<%= socialImageUrl %>">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="VST Split Sheet Plugin for Your DAW">
+  <meta name="twitter:description" content="Run Split Sheet Studio inside compatible Windows VST3 DAWs, or use the web app for the same hosted workflow.">
+  <meta name="twitter:image" content="<%= socialImageUrl %>">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/premium.css">
+  <link rel="stylesheet" href="/plugin-skins.css">
+  <script nonce="<%= cspNonce %>" type="application/ld+json"><%- siteSchema.jsonLdScript(siteSchema.vstPluginLandingGraph(supportEmail)) %></script>
+</head>
+<body class="premium-site"><div class="premium-shell">
+  <%- include('partials/site-nav') %>
+  <main class="store-page">
+    <section class="store-hero premium-container">
+      <div>
+        <%- siteSchema.breadcrumbHtml([{ name: "Home", href: "/" }, { name: "VST split sheet plugin" }]) %>
+        <div class="eyebrow"><span class="eyebrow-dot"></span> Windows VST3 · DAW split sheet workflow</div>
+        <h1>VST split sheet plugin<br><span>for the DAW session.</span></h1>
+        <p class="hero-lede">Split Sheet Studio is a Windows VST3 plugin and matching web app for capturing music split sheets while the session is still open. Add the song, set writer, publisher, and master shares that total 100%, collect signatures in the room or by secure link, and deliver one final PDF before everyone leaves.</p>
+        <div class="hero-actions">
+          <a class="premium-button premium-button-primary" href="<%= signupUrl %>">Start free on the web →</a>
+          <a class="premium-button premium-button-ghost" href="/pricing">See Creator and Studio</a>
+        </div>
+        <div class="compatibility-row"><span>WINDOWS VST3</span><span>WEB APP</span><span>STANDALONE WINDOWS APP</span></div>
+      </div>
+      <aside class="purchase-card">
+        <div class="purchase-label">CURRENT PLANS</div>
+        <h2>Free, Creator, Studio</h2>
+        <p>The plugin ships with paid plans during launch. Free keeps the website workflow.</p>
+        <ul>
+          <li>Free: 3 split sheets/month on the website</li>
+          <li>Creator: 50/month · $7/mo or $70/yr</li>
+          <li>Studio: unlimited · $19/mo or $190/yr</li>
+          <li>Windows VST3 + standalone app on Creator and Studio</li>
+        </ul>
+        <a class="premium-button premium-button-primary purchase-button" href="/plugin">Open Windows downloads →</a>
+      </aside>
+    </section>
+
+    <section class="premium-section premium-container included-section">
+      <div class="section-heading">
+        <div><div class="section-kicker">Why a DAW split sheet matters</div><h2>Capture ownership before the room empties.</h2></div>
+        <p>Producers and engineers already know the credits while the track is still on the screen. Waiting until later is how percentages drift and signature threads stall.</p>
+      </div>
+      <div class="feature-list-grid">
+        <div><span>01</span><h3>Stay in the session</h3><p>Load the Windows VST3 effect in a compatible 64-bit DAW, sign in with the same hosted account as the website, and fill the sheet without opening a separate paperwork pile.</p></div>
+        <div><span>02</span><h3>Lock the numbers together</h3><p>Writer, publisher, and master columns are validated at 100% for every rights category you include, so incomplete ownership cannot leave the room unmarked.</p></div>
+        <div><span>03</span><h3>Finish with signatures</h3><p>Collect signatures in person or email secure links when a collaborator is already gone. Pending signers get reminders until the sheet completes, then everyone gets the same PDF.</p></div>
+        <div><span>04</span><h3>Keep the web app in sync</h3><p>The plugin and website share one account, one vault, and one delivery engine. Start in the DAW, follow up from the browser, or use the standalone Windows app outside the host.</p></div>
+      </div>
+    </section>
+
+    <section class="vst-screen-showcase" aria-labelledby="vst-landing-screens-title">
+      <div class="premium-container vst-screen-showcase-heading">
+        <div><div class="section-kicker">Inside the plugin</div><h2 id="vst-landing-screens-title">Song, contributors, review and send.</h2></div>
+        <p>The same three-step flow artists already see on the homepage, built to run next to the arrangement.</p>
+      </div>
+      <div class="vst-screen-banner" aria-label="Split Sheet Studio plugin interface screens">
+        <figure class="vst-screen-card vst-screen-card-left"><picture><source type="image/webp" srcset="/vst-song.webp"><img src="/vst-song.png" width="1600" height="1214" alt="Split Sheet Studio plugin song information screen" loading="lazy" decoding="async"></picture><figcaption>01 · Song</figcaption></figure>
+        <figure class="vst-screen-card vst-screen-card-center"><picture><source type="image/webp" srcset="/vst-contributors.webp"><img src="/vst-contributors.png" width="1600" height="1214" alt="Split Sheet Studio plugin contributors and ownership screen" loading="lazy" decoding="async"></picture><figcaption>02 · Contributors</figcaption></figure>
+        <figure class="vst-screen-card vst-screen-card-right"><picture><source type="image/webp" srcset="/vst-review-send.webp"><img src="/vst-review-send.png" width="1600" height="1214" alt="Split Sheet Studio plugin review and send screen" loading="lazy" decoding="async"></picture><figcaption>03 · Review &amp; Send</figcaption></figure>
+      </div>
+    </section>
+
+    <section class="premium-section requirements-section">
+      <div class="premium-container requirements-grid">
+        <div><div class="section-kicker">Accurate product scope</div><h2>What the current release supports.</h2></div>
+        <ul class="premium-checks">
+          <li><i>✓</i><span>Windows 10 or Windows 11, 64-bit</span></li>
+          <li><i>✓</i><span>Windows VST3 effect plugin for compatible 64-bit DAWs</span></li>
+          <li><i>✓</i><span>Standalone Windows app included with Creator and Studio</span></li>
+          <li><i>✓</i><span>Same hosted web app for Free, Creator, and Studio accounts</span></li>
+          <li><i>✓</i><span>No Mac AU, Mac VST3, or Pro Tools AAX support in the current release</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="premium-section premium-container launch-card">
+      <div>
+        <div class="section-kicker">Launch pricing</div>
+        <h2>Start free. Add the VST when volume grows.</h2>
+        <p>Free covers 3 website split sheets sent per month. Creator is $7/month or $70/year for 50 sheets. Studio is $19/month or $190/year for unlimited sheets. Both paid plans include the Windows VST3 plugin and standalone Windows app during launch.</p>
+      </div>
+      <div class="launch-price">
+        <span>Creator starts at</span>
+        <strong>$7/mo</strong>
+        <a class="premium-button premium-button-primary" href="/pricing">Compare plans →</a>
+      </div>
+    </section>
+
+    <section class="premium-section premium-container included-section">
+      <div class="section-heading">
+        <div><div class="section-kicker">Useful next steps</div><h2>Template, downloads, and signup.</h2></div>
+        <p>Pair the plugin page with a printable backup and the installer checklist.</p>
+      </div>
+      <div class="feature-list-grid">
+        <div><span>→</span><h3><a class="text-link" href="/free-split-sheet-template">Free split sheet template PDF</a></h3><p>Print a blank music split sheet when the room still wants paper, then move the same fields into the app.</p></div>
+        <div><span>→</span><h3><a class="text-link" href="/plugin">Windows plugin downloads</a></h3><p>Install checklist, VST3 folder path, DAW rescan notes, and signed installer details.</p></div>
+        <div><span>→</span><h3><a class="text-link" href="/blog/music-split-sheet-template">Template field guide</a></h3><p>See every box explained with a filled fictional example before you trust a blank form.</p></div>
+        <div><span>→</span><h3><a class="text-link" href="<%= signupUrl %>">Create your free account</a></h3><p>Use the website immediately, then upgrade to Creator or Studio when you need the Windows VST3 plugin.</p></div>
+      </div>
+    </section>
+
+    <section class="premium-section premium-container faq-section" id="faq">
+      <div class="section-kicker">VST and DAW FAQ</div>
+      <h2>Straight answers for producers searching a VST split sheet plugin.</h2>
+      <div class="faq-grid"><%- siteSchema.faqGridHtml(siteSchema.vstPluginFaqs) %></div>
+    </section>
+
+    <section class="final-cta premium-container">
+      <div class="brand-mark brand-mark-cta" aria-hidden="true"><%- include('partials/brand-logo', { logoWidth: 116, logoHeight: 116, logoAlt: '', logoClass: 'brand-logo-img' }) %></div>
+      <h2>Make the DAW split sheet part of the closeout.</h2>
+      <p>Create a free account for the web workflow, or choose Creator or Studio when you want the Windows VST3 plugin in the session.</p>
+      <div class="hero-actions centered">
+        <a class="premium-button premium-button-primary" href="<%= signupUrl %>">Create free account →</a>
+        <a class="premium-button premium-button-ghost" href="/free-split-sheet-template">Download free template →</a>
+      </div>
+    </section>
+  </main>
+  <%- include('partials/site-footer') %>
+</div></body>
+</html>

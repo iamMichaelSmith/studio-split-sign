@@ -364,6 +364,90 @@ function blogIndexGraph(email, blogNode) {
   ]);
 }
 
+const freeTemplateFaqs = [
+  {
+    question: "What is included in the free split sheet template PDF?",
+    answer: "The printable PDF covers song title and session details, writer and producer fields, roles, PRO and IPI/CAE boxes, publisher details, writer, publisher, and master percentage columns that must total 100 percent when used, signature lines, and a date field."
+  },
+  {
+    question: "Is the free template the same as Split Sheet Studio?",
+    answer: "No. The PDF is a blank form you can print or fill by hand. Split Sheet Studio is the web app and Windows VST3 plugin that validates 100 percent totals, collects remote signatures, and delivers one final PDF after everyone signs."
+  },
+  {
+    question: "Do writer, publisher, and master shares each total 100 percent?",
+    answer: "Yes for every column you use. Writer and publisher shares each total 100 percent for composition rights. Use the master column only when the sheet also divides the recording, and that column must total 100 percent too."
+  },
+  {
+    question: "Can I create and e-sign split sheets instead of printing?",
+    answer: "Yes. Create a free Split Sheet Studio account to send 3 split sheets per month on the website, including remote signature links and final PDF delivery. Creator and Studio add higher volume plus the Windows VST3 plugin."
+  }
+];
+
+const vstPluginFaqs = [
+  {
+    question: "Is Split Sheet Studio a VST split sheet plugin?",
+    answer: "Yes. On Creator and Studio plans, Split Sheet Studio includes a Windows VST3 plugin that runs inside compatible 64-bit Windows DAWs, plus a standalone Windows app that uses the same hosted account as the website."
+  },
+  {
+    question: "Why capture a DAW split sheet before everyone leaves?",
+    answer: "Credits, percentages, PRO details, and signatures are easiest to confirm while the session is still open. Capturing the split in the DAW or web app before people leave reduces follow-up email and conflicting versions later."
+  },
+  {
+    question: "Does the plugin support Mac AU, Mac VST3, or Pro Tools AAX?",
+    answer: "No. The current plugin download is Windows VST3 only, with a standalone Windows app included. Pro Tools requires AAX, and Mac Audio Units or Mac VST3 are not supported in the current release."
+  },
+  {
+    question: "What plans include the Windows VST3 plugin?",
+    answer: "Free includes 3 website split sheets sent per month and does not include the plugin. Creator includes 50 split sheets sent per month for $7/month or $70/year. Studio includes unlimited split sheets for $19/month or $190/year. Both paid plans include the Windows VST3 plugin and standalone Windows app during launch."
+  },
+  {
+    question: "Can I start with a free printable template instead?",
+    answer: "Yes. Download the free split sheet template PDF for paper sessions, then move to the web app or Windows VST3 workflow when you want validated totals, remote signatures, and one final PDF."
+  }
+];
+
+function freeTemplateGraph(email) {
+  return graph([
+    organizationNode(email),
+    websiteNode(),
+    breadcrumbNode([
+      { name: "Home", path: "/" },
+      { name: "Free split sheet template", path: "/free-split-sheet-template" }
+    ]),
+    {
+      "@type": "WebPage",
+      "@id": `${SITE}/free-split-sheet-template#webpage`,
+      url: `${SITE}/free-split-sheet-template`,
+      name: "Free Music Split Sheet Template",
+      description: "Download a free printable music split sheet template covering song info, writers, producers, roles, PRO, IPI/CAE, publishing and master splits totaling 100 percent, signatures, and date.",
+      isPartOf: { "@id": `${SITE}/#website` },
+      about: { "@id": ORGANIZATION_ID },
+      primaryImageOfPage: `${SITE}/vst-contributors.png`
+    },
+    {
+      "@type": "DigitalDocument",
+      "@id": `${SITE}/free-split-sheet-template.pdf#document`,
+      name: "Free Music Split Sheet Template PDF",
+      encodingFormat: "application/pdf",
+      url: `${SITE}/free-split-sheet-template.pdf`,
+      description: "Blank printable music split sheet template from Split Sheet Studio."
+    },
+    faqNode(freeTemplateFaqs)
+  ]);
+}
+
+function vstPluginLandingGraph(email) {
+  return graph([
+    organizationNode(email),
+    breadcrumbNode([
+      { name: "Home", path: "/" },
+      { name: "VST split sheet plugin", path: "/vst-split-sheet-plugin" }
+    ]),
+    softwareApplicationNode(),
+    faqNode(vstPluginFaqs)
+  ]);
+}
+
 module.exports = {
   SITE,
   aboutFaqs,
@@ -376,6 +460,8 @@ module.exports = {
   faqGridHtml,
   faqNode,
   featuredGraph,
+  freeTemplateFaqs,
+  freeTemplateGraph,
   homeFaqs,
   homeGraph,
   jsonLdScript,
@@ -387,5 +473,7 @@ module.exports = {
   softwareApplicationNode,
   supportFaqs,
   supportGraph,
+  vstPluginFaqs,
+  vstPluginLandingGraph,
   websiteNode
 };
