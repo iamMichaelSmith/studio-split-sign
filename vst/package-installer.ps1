@@ -2,7 +2,7 @@
   [string]$BuildDir = ".\build",
   [string]$Configuration = "Release",
   [string]$OutputDir = ".\dist",
-  [string]$Version = "0.1.4",
+  [string]$Version,
   [string]$CertificateThumbprint = $env:SPLITSHEET_SIGNING_CERT_THUMBPRINT,
   [string]$PfxPath = $env:SPLITSHEET_SIGNING_PFX_PATH,
   [string]$PfxPassword = $env:SPLITSHEET_SIGNING_PFX_PASSWORD,
@@ -17,6 +17,10 @@
 
 $ErrorActionPreference = "Stop"
 $timestampExplicitlySet = $PSBoundParameters.ContainsKey('TimestampUrl')
+
+. (Join-Path $PSScriptRoot "tools\Resolve-PluginVersion.ps1")
+$Version = Resolve-PluginVersion -PluginRoot $PSScriptRoot -Override $Version
+Write-Host "Packaging plugin version $Version"
 
 function Resolve-ToolPath {
   param(

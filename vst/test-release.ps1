@@ -1,11 +1,15 @@
 ﻿param(
-  [string]$Version = "0.1.4",
+  [string]$Version,
   [string]$ExpectedPublisher = "Blak Marigold Pro LLC",
   [switch]$RequireSigned,
   [switch]$CheckInstalled
 )
 
 $ErrorActionPreference = "Stop"
+
+. (Join-Path $PSScriptRoot "tools\Resolve-PluginVersion.ps1")
+$Version = Resolve-PluginVersion -PluginRoot $PSScriptRoot -Override $Version
+Write-Host "Verifying plugin version $Version"
 
 if ($PSVersionTable.PSEdition -eq "Desktop") {
   $securityModule = Join-Path $PSHOME "Modules\Microsoft.PowerShell.Security\Microsoft.PowerShell.Security.psd1"

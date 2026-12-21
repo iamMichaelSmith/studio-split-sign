@@ -8,7 +8,7 @@
 #include <vector>
 
 #ifndef SPLIT_SHEET_STUDIO_VERSION
-#define SPLIT_SHEET_STUDIO_VERSION "0.1.4"
+#define SPLIT_SHEET_STUDIO_VERSION "0.1.6"
 #endif
 
 namespace

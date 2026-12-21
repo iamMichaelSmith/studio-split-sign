@@ -1,0 +1,111 @@
+name: windows-plugin
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "vst/**"
+      - "package.json"
+      - ".github/workflows/windows-plugin.yml"
+  pull_request:
+    paths:
+      - "vst/**"
+      - "package.json"
+      - ".github/workflows/windows-plugin.yml"
+  workflow_dispatch:
+
+jobs:
+  build-vst3-standalone:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ensure Inno Setup 6
+        shell: pwsh
+        run: |
+          $isccCandidates = @(
+            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+            "${env:ProgramFiles}\Inno Setup 6\ISCC.exe",
+            (Join-Path $env:LOCALAPPDATA "Programs\Inno Setup 6\ISCC.exe")
+          )
+          $iscc = $isccCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (-not $iscc) {
+            choco install innosetup -y --no-progress
+            $iscc = $isccCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          }
+          if (-not $iscc) {
+            throw "Inno Setup 6 (ISCC.exe) was not found after installation."
+          }
+          Write-Host "Using Inno Setup compiler: $iscc"
+
+      - name: Show toolchain versions
+        shell: pwsh
+        run: |
+          cmake --version
+          node --version
+          npm --version
+
+      - name: Build and package Windows VST3 + Standalone installer
+        shell: pwsh
+        env:
+          # Optional signing — leave unset for unsigned CI builds.
+          SPLITSHEET_SIGNING_CERT_THUMBPRINT: ${{ secrets.SPLITSHEET_SIGNING_CERT_THUMBPRINT }}
+          SPLITSHEET_SIGNING_PFX_PATH: ${{ secrets.SPLITSHEET_SIGNING_PFX_PATH }}
+          SPLITSHEET_SIGNING_PFX_PASSWORD: ${{ secrets.SPLITSHEET_SIGNING_PFX_PASSWORD }}
+          SPLITSHEET_AZURE_METADATA_PATH: ${{ secrets.SPLITSHEET_AZURE_METADATA_PATH }}
+          SPLITSHEET_AZURE_DLIB_PATH: ${{ secrets.SPLITSHEET_AZURE_DLIB_PATH }}
+        run: |
+          # Empty secret values must not trigger signing paths.
+          foreach ($name in @(
+            "SPLITSHEET_SIGNING_CERT_THUMBPRINT",
+            "SPLITSHEET_SIGNING_PFX_PATH",
+            "SPLITSHEET_SIGNING_PFX_PASSWORD",
+            "SPLITSHEET_AZURE_METADATA_PATH",
+            "SPLITSHEET_AZURE_DLIB_PATH"
+          )) {
+            if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) {
+              Remove-Item "Env:$name" -ErrorAction SilentlyContinue
+            }
+          }
+          powershell -ExecutionPolicy Bypass -File .\vst\package-installer.ps1
+
+      - name: Verify packaged artifacts (unsigned-ok)
+        shell: pwsh
+        id: verify
+        run: |
+          $report = powershell -ExecutionPolicy Bypass -File .\vst\test-release.ps1 | Out-String
+          if ($LASTEXITCODE -ne 0) {
+            throw "Release verification failed with exit code $LASTEXITCODE"
+          }
+          Write-Host $report
+          $distDir = Join-Path $PWD "vst\dist"
+          $reportPath = Join-Path $distDir "verify-manifest.json"
+          Set-Content -LiteralPath $reportPath -Value $report.Trim() -Encoding utf8
+
+          . .\vst\tools\Resolve-PluginVersion.ps1
+          $version = Resolve-PluginVersion -PluginRoot (Join-Path $PWD "vst")
+          $installer = Join-Path $distDir "SplitSheetStudio-Setup-$version.exe"
+          if (-not (Test-Path -LiteralPath $installer)) {
+            throw "Expected installer missing: $installer"
+          }
+          $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash
+          $checksumPath = Join-Path $distDir "SplitSheetStudio-Setup-$version.sha256.txt"
+          @(
+            "file=$([IO.Path]::GetFileName($installer))"
+            "sha256=$hash"
+            "version=$version"
+          ) | Set-Content -LiteralPath $checksumPath -Encoding ascii
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Upload Windows installer artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-plugin-setup
+          path: |
+            vst/dist/SplitSheetStudio-Setup-*.exe
+            vst/dist/SplitSheetStudio-Setup-*.sha256.txt
+            vst/dist/verify-manifest.json
+          if-no-files-found: warn
