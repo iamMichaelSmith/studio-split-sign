@@ -1,6 +1,14 @@
+const crypto = require("crypto");
 const QRCode = require("qrcode");
 const { nanoid } = require("nanoid");
 const { applyPresetToContributors } = require("./split-presets");
+
+function sessionTokensEqual(leftValue, rightValue) {
+  const left = Buffer.from(String(leftValue || ""));
+  const right = Buffer.from(String(rightValue || ""));
+  if (!left.length || left.length !== right.length) return false;
+  return crypto.timingSafeEqual(left, right);
+}
 
 function ensureSessionSignToken(payload = {}, { hoursFromNow, ttlHours = 168 } = {}) {
   const next = { ...payload };
@@ -25,6 +33,20 @@ async function buildQrDataUrl(url, options = {}) {
     errorCorrectionLevel: "M",
     margin: 1,
     width: Number(options.width || 280),
+    color: {
+      dark: "#1a1410",
+      light: "#ffffff"
+    }
+  });
+}
+
+async function buildQrPngBuffer(url, options = {}) {
+  if (!url) return null;
+  return QRCode.toBuffer(String(url), {
+    type: "png",
+    errorCorrectionLevel: "M",
+    margin: 1,
+    width: Number(options.width || 96),
     color: {
       dark: "#1a1410",
       light: "#ffffff"
@@ -59,7 +81,7 @@ function maskEmail(email) {
 
 function findSessionSigner(doc, token) {
   if (!doc?.payload?.sessionSignToken || !token) return null;
-  if (doc.payload.sessionSignToken !== token) return null;
+  if (!sessionTokensEqual(doc.payload.sessionSignToken, token)) return null;
   return true;
 }
 
@@ -70,10 +92,12 @@ function redistributeWithJoin(contributors, newContributor) {
 
 module.exports = {
   buildQrDataUrl,
+  buildQrPngBuffer,
   ensureSessionSignToken,
   findSessionSigner,
   maskEmail,
   publicQrSlots,
   redistributeWithJoin,
-  sessionSignUrl
+  sessionSignUrl,
+  sessionTokensEqual
 };

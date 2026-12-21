@@ -11,6 +11,7 @@ const crypto = require("crypto");
 const Stripe = require("stripe");
 const nodemailer = require("nodemailer");
 const PDFDocument = require("pdfkit");
+const SVGtoPDF = require("svg-to-pdfkit");
 const { S3Client, PutObjectCommand, GetObjectCommand, HeadBucketCommand } = require("@aws-sdk/client-s3");
 const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 const { SESv2Client, SendEmailCommand, ListEmailIdentitiesCommand } = require("@aws-sdk/client-sesv2");
@@ -27,10 +28,12 @@ const { createCollaboratorService } = require("./services/collaborator-service")
 const { createBrandingService } = require("./services/branding-service");
 const {
   buildQrDataUrl,
+  buildQrPngBuffer,
   ensureSessionSignToken,
   publicQrSlots,
   redistributeWithJoin,
-  sessionSignUrl
+  sessionSignUrl,
+  sessionTokensEqual
 } = require("./services/session-qr");
 const {
   checksumForSubmission,
@@ -1022,7 +1025,15 @@ function drawPdfHeader(pdf, title, subtitle, options = {}) {
   pdf.roundedRect(left, top, width, 62, 10).fill("#111111");
   if (logoPath) {
     try {
-      pdf.image(logoPath, left + 14, top + 8, { fit: [54, 54], align: "center", valign: "center" });
+      if (String(logoPath).toLowerCase().endsWith(".svg")) {
+        SVGtoPDF(pdf, fs.readFileSync(logoPath, "utf8"), left + 14, top + 8, {
+          width: 54,
+          height: 54,
+          preserveAspectRatio: "xMidYMid meet"
+        });
+      } else {
+        pdf.image(logoPath, left + 14, top + 8, { fit: [54, 54], align: "center", valign: "center" });
+      }
     } catch {
       pdf.roundedRect(left + 14, top + 11, 54, 38, 8).fill("#d4af37");
     }
@@ -1527,6 +1538,19 @@ function renderSplitSheetPdf(pdf, docJson, options = {}) {
     { label: "Verification ID", value: verificationId },
     { label: "Verification URL", value: verificationUrl }
   ]);
+  if (options.verificationQrPng) {
+    ensurePdfSpace(pdf, 88);
+    const qrLeft = pdf.page.margins.left;
+    pdf.fontSize(8).fillColor("#7a6740").text("Scan to verify this signed record", qrLeft, pdf.y + 4, {
+      width: 220
+    });
+    try {
+      pdf.image(options.verificationQrPng, qrLeft, pdf.y + 2, { fit: [72, 72] });
+      pdf.y += 78;
+    } catch {
+      pdf.moveDown(0.4);
+    }
+  }
 
   finishPage();
 
@@ -1539,9 +1563,11 @@ async function generateFinalSplitPdf(docJson) {
   const pdf = new PDFDocument({ margin: 24 });
   const stream = fs.createWriteStream(outPath);
   pdf.pipe(stream);
+  const verificationQrPng = await buildQrPngBuffer(verificationUrlFor(docJson, baseUrl), { width: 144 });
   const { auditChecksum } = renderSplitSheetPdf(pdf, docJson, {
     pendingSummary: false,
-    branding
+    branding,
+    verificationQrPng
   });
   pdf.end();
 
@@ -4804,7 +4830,7 @@ app.post("/split-sheet/sign/:id/:token", signerSubmitLimiter, async (req, res) =
 app.get("/split-sheet/qr/:id/:token", signerViewLimiter, async (req, res) => {
   const doc = await loadSubmission(req.params.id);
   if (!doc || doc.type !== "split-sheet") return res.status(404).send("Not found");
-  if (!doc.payload?.sessionSignToken || doc.payload.sessionSignToken !== req.params.token) {
+  if (!sessionTokensEqual(doc.payload?.sessionSignToken, req.params.token)) {
     return res.status(404).send("Invalid QR sign link");
   }
   if (isPast(doc.payload.sessionSignTokenExpiresAt)) {
@@ -4871,7 +4897,7 @@ app.get("/split-sheet/qr/:id/:token", signerViewLimiter, async (req, res) => {
 app.post("/split-sheet/qr/:id/:token", signerSubmitLimiter, async (req, res) => {
   const invitation = await loadSubmission(req.params.id);
   if (!invitation || invitation.type !== "split-sheet") return res.status(404).send("Invalid QR sign link");
-  if (!invitation.payload?.sessionSignToken || invitation.payload.sessionSignToken !== req.params.token) {
+  if (!sessionTokensEqual(invitation.payload?.sessionSignToken, req.params.token)) {
     return res.status(404).send("Invalid QR sign link");
   }
   if (isPast(invitation.payload.sessionSignTokenExpiresAt)) {
@@ -4896,7 +4922,7 @@ app.post("/split-sheet/qr/:id/:token", signerSubmitLimiter, async (req, res) => 
 
   const mutation = await updateSubmissionWithRetry(req.params.id, async (doc) => {
     if (doc.type !== "split-sheet") return { wrongType: true, skipSave: true };
-    if (!doc.payload?.sessionSignToken || doc.payload.sessionSignToken !== req.params.token) {
+    if (!sessionTokensEqual(doc.payload?.sessionSignToken, req.params.token)) {
       return { invalidToken: true, skipSave: true };
     }
     if (isPast(doc.payload.sessionSignTokenExpiresAt)) {
@@ -5146,7 +5172,9 @@ app.get("/split-sheet/pdf/:id", splitSheetPublicLimiter, async (req, res) => {
 
   const pdf = new PDFDocument({ margin: 24 });
   pdf.pipe(res);
-  renderSplitSheetPdf(pdf, docJson, { pendingSummary: true });
+  const branding = await resolveOwnerPdfBranding(docJson);
+  const verificationQrPng = await buildQrPngBuffer(verificationUrlFor(docJson, baseUrl), { width: 144 });
+  renderSplitSheetPdf(pdf, docJson, { pendingSummary: true, branding, verificationQrPng });
   pdf.end();
 });
 

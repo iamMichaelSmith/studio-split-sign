@@ -41,7 +41,8 @@
     "redis": "^5.8.2",
     "serverless-http": "^4.0.0",
     "signature_pad": "^4.1.7",
-    "stripe": "^22.3.1"
+    "stripe": "^22.3.1",
+    "svg-to-pdfkit": "^0.1.8"
   },
   "overrides": {
     "qs": "6.17.1"

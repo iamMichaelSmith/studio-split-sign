@@ -111,6 +111,8 @@ private:
     void loadCollaboratorRoster();
     void copyLastSessionCrew();
     void applyCollaboratorProfile(int rowIndex, int profileId);
+    void populateSavedCollaboratorCombo(juce::ComboBox& combo);
+    bool collaboratorMatchesFilter(const SplitSheetApiClient::CollaboratorProfile& profile) const;
     void showQrDialog(const juce::String& qrDataUrl, const juce::String& qrUrl);
     juce::String validationMessage() const;
     juce::var buildSubmissionPayload() const;
@@ -168,6 +170,7 @@ private:
     juce::TextEditor notesEditor;
     juce::TextEditor additionalRecipientOneEditor;
     juce::TextEditor additionalRecipientTwoEditor;
+    juce::TextEditor rosterFilterEditor;
 
     juce::ToggleButton inviteToggle;
     juce::ToggleButton supersedesPreviousToggle;

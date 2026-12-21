@@ -66,6 +66,9 @@
         <button type="button" id="copyLastCrew" class="secondary-button">Copy Last Session's Crew</button>
       </div>
       <p class="small">Tip: Add everyone who should approve the split. Approved collaborators appear in the selector after they sign a previous split sheet. Use presets so writer, publisher, and master totals hit 100% without mental math.</p>
+      <div class="row">
+        <div><label for="collaboratorRosterSearch">Search saved roster</label><input id="collaboratorRosterSearch" type="search" placeholder="Filter by name, stage name, email, role, or PRO" data-draft-ignore="true"></div>
+      </div>
     </div>
     <div class="card collaborator-manager">
       <div class="stat-label">Saved collaborators</div>
@@ -177,10 +180,27 @@ function collaboratorKey(profile){
   return String(profile.id || profile.email || profile.legalName || profile.phone || '').trim().toLowerCase();
 }
 
+function rosterSearchQuery(){
+  return String(document.getElementById('collaboratorRosterSearch')?.value || '').trim().toLowerCase();
+}
+
+function profileMatchesRosterQuery(profile, query){
+  if(!query) return true;
+  return [profile.legalName, profile.stageName, profile.email, profile.role, profile.pro, profile.publisherName]
+    .join(' ')
+    .toLowerCase()
+    .includes(query);
+}
+
 function readCollaborators(){
   return Array.isArray(approvedCollaborators)
     ? approvedCollaborators.filter((profile) => profile && collaboratorKey(profile)).slice(0, 80)
     : [];
+}
+
+function filteredCollaborators(){
+  const query = rosterSearchQuery();
+  return readCollaborators().filter((profile) => profileMatchesRosterQuery(profile, query));
 }
 
 function writeCollaborators(profiles){
@@ -216,7 +236,7 @@ function collaboratorOptionLabel(profile){
 }
 
 function renderCollaboratorSelectors(selectedKey){
-  const profiles = readCollaborators();
+  const profiles = filteredCollaborators();
   const options = profiles.map((profile) => {
     const key = collaboratorKey(profile);
     return `<option value="${escapeOptionText(key)}">${escapeOptionText(collaboratorOptionLabel(profile))}</option>`;
@@ -669,6 +689,7 @@ document.getElementById('setAutoBalance').addEventListener('click', setAutoBalan
 document.getElementById('copyLastCrew').addEventListener('click', copyLastSessionCrew);
 document.getElementById('clearDraftBtn').addEventListener('click', clearDraft);
 document.getElementById('savedCollaboratorManager').addEventListener('change', () => renderCollaboratorManager());
+document.getElementById('collaboratorRosterSearch').addEventListener('input', () => renderCollaboratorSelectors());
 document.getElementById('removeSavedCollaborator').addEventListener('click', () => removeSavedCollaborator(document.getElementById('savedCollaboratorManager').value));
 document.getElementById('keepOnlySavedCollaborator').addEventListener('click', () => keepOnlySavedCollaborator(document.getElementById('savedCollaboratorManager').value));
 

@@ -173,6 +173,37 @@ test("workflow APIs: roster, last crew, QR sign, branding gate, verification pag
   assert.ok(rosterJson.profiles.length >= 2);
   assert.ok(rosterJson.profiles.some((profile) => profile.stageName === "P1"));
 
+  const rosterSearch = await fetch(`${app.baseUrl}/api/collaborators?q=P1`, {
+    headers: { authorization: `Bearer ${token}` }
+  });
+  assert.equal(rosterSearch.status, 200);
+  const rosterSearchJson = await rosterSearch.json();
+  assert.equal(rosterSearchJson.profiles.length, 1);
+  assert.equal(rosterSearchJson.profiles[0].stageName, "P1");
+
+  const webLogin = await fetch(`${app.baseUrl}/login`, {
+    method: "POST",
+    redirect: "manual",
+    headers: {
+      "content-type": "application/x-www-form-urlencoded",
+      origin: app.baseUrl
+    },
+    body: new URLSearchParams({
+      email: "owner@example.test",
+      password: "Owner-test-password-123!"
+    }).toString()
+  });
+  const ownerCookie = String(webLogin.headers.get("set-cookie") || "").split(";")[0];
+  assert.ok(ownerCookie);
+
+  const splitSheetPage = await fetch(`${app.baseUrl}/split-sheet`, {
+    headers: { cookie: ownerCookie }
+  });
+  assert.equal(splitSheetPage.status, 200);
+  const splitSheetHtml = await splitSheetPage.text();
+  assert.match(splitSheetHtml, /collaboratorRosterSearch/);
+  assert.match(splitSheetHtml, /Copy Last Session's Crew/);
+
   const lastCrew = await fetch(`${app.baseUrl}/api/collaborators/last-crew`, {
     headers: { authorization: `Bearer ${token}` }
   });
@@ -219,6 +250,25 @@ test("workflow APIs: roster, last crew, QR sign, branding gate, verification pag
   const brandingJson = JSON.parse(brandingBody);
   assert.equal(brandingJson.ok, true);
   assert.equal(brandingJson.branding.hasLogo, true);
+
+  const svgLogo = Buffer.from(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="#d4af37"/></svg>',
+    "utf8"
+  );
+  const svgSave = await fetch(`${app.baseUrl}/api/account/branding/logo`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${token}`
+    },
+    body: JSON.stringify({
+      dataUrl: `data:image/svg+xml;base64,${svgLogo.toString("base64")}`,
+      filename: "logo.svg"
+    })
+  });
+  const svgBody = await svgSave.text();
+  assert.equal(svgSave.status, 200, svgBody);
+  assert.equal(JSON.parse(svgBody).branding.hasLogo, true);
 
   // Creator/Free cannot upload logos.
   const freeApp = await startApp({
@@ -305,6 +355,15 @@ test("workflow APIs: roster, last crew, QR sign, branding gate, verification pag
   assert.match(verifyHtml, /QR Workflow Track/);
   assert.match(verifyHtml, /SHA-256|Document hash/i);
   assert.doesNotMatch(verifyHtml, /producer@example\.test/);
+
+  const pdf = await fetch(`${app.baseUrl}/split-sheet/pdf/${created.splitSheet.id}`, {
+    headers: { cookie: ownerCookie }
+  });
+  assert.equal(pdf.status, 200);
+  const pdfBytes = Buffer.from(await pdf.arrayBuffer());
+  assert.equal(pdfBytes.subarray(0, 4).toString("utf8"), "%PDF");
+  const storedPdf = path.join(app.directory, "pdfs", `split-sheet-${created.splitSheet.id}-final.pdf`);
+  assert.equal(fs.existsSync(storedPdf) || pdfBytes.length > 100, true);
 
   // Browser public assets for presets.
   const presetsJs = await fetch(`${app.baseUrl}/js/split-presets.js`);

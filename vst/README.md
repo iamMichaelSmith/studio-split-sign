@@ -9,7 +9,7 @@ This is the JUCE-based native client for Split Sheet Studio. It builds `VST3` an
 - `/api/auth/login` request flow
 - status display for the current session
 - multi-step split-sheet submission UI
-- collaborator roster picker + **Copy Last Session's Crew**
+- collaborator roster picker with search/filter + **Copy Last Session's Crew**
 - split presets: **Split Evenly**, **50% Producer / Rest**, **Auto-Balance 100%**
 - post-submit **Scan to Sign** QR dialog for pending invite sheets
 - Studio branding settings deep-link to the web account tab
@@ -76,7 +76,7 @@ powershell -ExecutionPolicy Bypass -File .\package-installer.ps1 -InstallAfterBu
 ```
 
 Expected installer output:
-- `vst\dist\SplitSheetStudio-Setup-0.1.5.exe`
+- `vst\dist\SplitSheetStudio-Setup-0.1.6.exe`
 
 Root npm wrappers:
 - `npm run vst:build`

@@ -737,6 +737,12 @@ SplitSheetStudioEditor::SplitSheetStudioEditor(SplitSheetStudioProcessor& value)
     styleEditor(notesEditor, "Session notes", palette, true);
     styleEditor(additionalRecipientOneEditor, "email@example.com", palette);
     styleEditor(additionalRecipientTwoEditor, "email@example.com", palette);
+    styleEditor(rosterFilterEditor, "Search saved roster", palette);
+    rosterFilterEditor.onTextChange = [this]
+    {
+        for (auto& row : contributorRows)
+            populateSavedCollaboratorCombo(*row->savedCollaborator);
+    };
 
     dateEditor.setText(todayIso(), juce::dontSendNotification);
 
@@ -831,12 +837,13 @@ SplitSheetStudioEditor::SplitSheetStudioEditor(SplitSheetStudioProcessor& value)
 
     addAndMakeVisible(contributorsViewport);
 
-    for (auto* component : std::array<juce::Component*, 19>{
+    for (auto* component : std::array<juce::Component*, 20>{
              &contributorsLabel, &contributorsHintLabel, &totalsLabel, &addContributorButton,
              &setEqualSplitsButton, &producerFiftyButton, &autoBalanceButton, &copyLastCrewButton,
              &brandingSettingsButton, &nextStepButton, &recipientsLabel, &additionalRecipientsLabel,
              &agreementsLabel, &reviewSummaryTitleLabel, &reviewSummaryLabel,
-             &additionalRecipientOneEditor, &additionalRecipientTwoEditor, &validationLabel, &updateNoticeLabel })
+             &additionalRecipientOneEditor, &additionalRecipientTwoEditor, &rosterFilterEditor,
+             &validationLabel, &updateNoticeLabel })
     {
         addAndMakeVisible(*component);
     }
@@ -962,6 +969,7 @@ void SplitSheetStudioEditor::restyleControls()
     styleEditor(notesEditor, "Session notes", palette, true);
     styleEditor(additionalRecipientOneEditor, "email@example.com", palette);
     styleEditor(additionalRecipientTwoEditor, "email@example.com", palette);
+    styleEditor(rosterFilterEditor, "Search saved roster", palette);
 
     styleToggle(inviteToggle, palette);
     styleToggle(supersedesPreviousToggle, palette);
@@ -1238,6 +1246,8 @@ void SplitSheetStudioEditor::resized()
             presetRow.removeFromLeft(8);
             autoBalanceButton.setBounds(presetRow.removeFromLeft(140));
             contentArea.removeFromTop(8);
+            rosterFilterEditor.setBounds(contentArea.removeFromTop(30));
+            contentArea.removeFromTop(8);
             contributorsHintLabel.setBounds(contentArea.removeFromTop(20));
             contentArea.removeFromTop(6);
             totalsLabel.setBounds(contentArea.removeFromTop(20));
@@ -1450,17 +1460,7 @@ void SplitSheetStudioEditor::buildContributorRow()
     row->signatureLabel->setColour(juce::Label::textColourId, palette.secondaryText);
 
     styleComboBox(*row->savedCollaborator, "Saved collaborator", palette);
-    row->savedCollaborator->addItem("Select saved collaborator", 1);
-    for (int index = 0; index < static_cast<int>(savedCollaborators.size()); ++index)
-    {
-        const auto& profile = savedCollaborators[static_cast<size_t>(index)];
-        auto label = profile.legalName;
-        if (profile.stageName.isNotEmpty())
-            label << " \"" << profile.stageName << "\"";
-        if (profile.email.isNotEmpty())
-            label << " (" << profile.email << ")";
-        row->savedCollaborator->addItem(label.isNotEmpty() ? label : ("Collaborator " + juce::String(index + 1)), index + 2);
-    }
+    populateSavedCollaboratorCombo(*row->savedCollaborator);
 
     styleEditor(*row->legalName, "Legal name", palette);
     styleEditor(*row->stageName, "Stage name", palette);
@@ -1627,6 +1627,7 @@ void SplitSheetStudioEditor::refreshViewState()
     producerFiftyButton.setVisible(showContributors);
     autoBalanceButton.setVisible(showContributors);
     copyLastCrewButton.setVisible(showContributors);
+    rosterFilterEditor.setVisible(showContributors);
     brandingSettingsButton.setVisible(authed);
     contributorsViewport.setVisible(showContributors);
 
@@ -1848,6 +1849,7 @@ void SplitSheetStudioEditor::setBusy(bool busy)
     producerFiftyButton.setEnabled(!busy);
     autoBalanceButton.setEnabled(!busy);
     copyLastCrewButton.setEnabled(!busy);
+    rosterFilterEditor.setEnabled(!busy);
     brandingSettingsButton.setEnabled(!busy);
     nextStepButton.setEnabled(!busy);
 
@@ -2550,6 +2552,37 @@ void SplitSheetStudioEditor::applyAutoBalanceSplits()
     refreshSubmitState();
 }
 
+bool SplitSheetStudioEditor::collaboratorMatchesFilter(const SplitSheetApiClient::CollaboratorProfile& profile) const
+{
+    const auto query = rosterFilterEditor.getText().trim().toLowerCase();
+    if (query.isEmpty())
+        return true;
+
+    const auto haystack = (profile.legalName + " " + profile.stageName + " " + profile.email + " "
+                           + profile.role + " " + profile.pro + " " + profile.publisherName).toLowerCase();
+    return haystack.contains(query);
+}
+
+void SplitSheetStudioEditor::populateSavedCollaboratorCombo(juce::ComboBox& combo)
+{
+    combo.clear(juce::dontSendNotification);
+    combo.addItem("Select saved collaborator", 1);
+    for (int index = 0; index < static_cast<int>(savedCollaborators.size()); ++index)
+    {
+        const auto& profile = savedCollaborators[static_cast<size_t>(index)];
+        if (!collaboratorMatchesFilter(profile))
+            continue;
+
+        auto label = profile.legalName;
+        if (profile.stageName.isNotEmpty())
+            label << " \"" << profile.stageName << "\"";
+        if (profile.email.isNotEmpty())
+            label << " (" << profile.email << ")";
+        combo.addItem(label.isNotEmpty() ? label : ("Collaborator " + juce::String(index + 1)), index + 2);
+    }
+    combo.setSelectedId(1, juce::dontSendNotification);
+}
+
 void SplitSheetStudioEditor::loadCollaboratorRoster()
 {
     if (!isAuthenticated())
@@ -2565,21 +2598,7 @@ void SplitSheetStudioEditor::loadCollaboratorRoster()
         auto& editor = *safeThis;
         editor.savedCollaborators = response.profiles;
         for (auto& row : editor.contributorRows)
-        {
-            row->savedCollaborator->clear(juce::dontSendNotification);
-            row->savedCollaborator->addItem("Select saved collaborator", 1);
-            for (int index = 0; index < static_cast<int>(editor.savedCollaborators.size()); ++index)
-            {
-                const auto& profile = editor.savedCollaborators[static_cast<size_t>(index)];
-                auto label = profile.legalName;
-                if (profile.stageName.isNotEmpty())
-                    label << " \"" << profile.stageName << "\"";
-                if (profile.email.isNotEmpty())
-                    label << " (" << profile.email << ")";
-                row->savedCollaborator->addItem(label.isNotEmpty() ? label : ("Collaborator " + juce::String(index + 1)), index + 2);
-            }
-            row->savedCollaborator->setSelectedId(1, juce::dontSendNotification);
-        }
+            editor.populateSavedCollaboratorCombo(*row->savedCollaborator);
     });
 }
 

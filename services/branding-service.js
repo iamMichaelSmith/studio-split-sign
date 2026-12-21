@@ -29,6 +29,7 @@ function detectMimeFromBuffer(buffer) {
 function sanitizeSvg(content) {
   return String(content || "")
     .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
+    .replace(/<foreignObject[\s\S]*?>[\s\S]*?<\/foreignObject>/gi, "")
     .replace(/\son[a-z]+\s*=\s*(['"]).*?\1/gi, "")
     .replace(/javascript:/gi, "");
 }
