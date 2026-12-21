@@ -2946,11 +2946,17 @@ app.get("/robots.txt", (req, res) => {
 });
 app.get("/sitemap.xml", publicPageLimiter, (req, res) => {
   if (!isMarketingHost(req)) return res.status(404).type("text/plain").send("Not found");
-  const staticUrls = ["/", "/pricing", "/plugin", "/free-split-sheet-template", "/vst-split-sheet-plugin", "/blog", "/support", "/about", "/contact", "/featured"].map((pathname) => ({
+  const month1SeoPaths = [
+    "/free-split-sheet-template",
+    "/vst-split-sheet-plugin",
+    "/split-sheet-app-comparison",
+    "/remote-split-sheet-signing"
+  ];
+  const staticUrls = ["/", "/pricing", "/plugin", ...month1SeoPaths, "/blog", "/support", "/about", "/contact", "/featured"].map((pathname) => ({
     pathname,
     lastmod: ["/about", "/contact", "/featured"].includes(pathname)
       ? "2026-12-04"
-      : ["/free-split-sheet-template", "/vst-split-sheet-plugin"].includes(pathname)
+      : month1SeoPaths.includes(pathname)
         ? "2026-12-20"
         : "2026-09-13",
     changefreq: pathname === "/" ? "weekly" : "monthly",
@@ -2958,7 +2964,7 @@ app.get("/sitemap.xml", publicPageLimiter, (req, res) => {
       ? "1.0"
       : pathname === "/featured"
         ? "0.4"
-        : ["/free-split-sheet-template", "/vst-split-sheet-plugin"].includes(pathname)
+        : month1SeoPaths.includes(pathname)
           ? "0.85"
           : "0.8"
   }));
@@ -3001,6 +3007,8 @@ app.get("/llms.txt", publicPageLimiter, (req, res) => {
     `- Blog: ${marketingSiteUrl("/blog")}`,
     `- Free split sheet template: ${marketingSiteUrl("/free-split-sheet-template")}`,
     `- VST and DAW split sheet plugin: ${marketingSiteUrl("/vst-split-sheet-plugin")}`,
+    `- Split sheet app comparison: ${marketingSiteUrl("/split-sheet-app-comparison")}`,
+    `- Remote split sheet signing: ${marketingSiteUrl("/remote-split-sheet-signing")}`,
     `- Windows plugin downloads: ${marketingSiteUrl("/plugin")}`,
     `- Support: ${marketingSiteUrl("/support")}`,
     `- About: ${marketingSiteUrl("/about")}`,
@@ -3143,6 +3151,18 @@ app.get("/free-split-sheet-template.pdf", publicPageLimiter, async (req, res, ne
 });
 app.get("/vst-split-sheet-plugin", publicPageLimiter, (req, res) => {
   return res.render("vst-split-sheet-plugin", {
+    ...publicNavModel(),
+    socialImageUrl: socialImageUrl()
+  });
+});
+app.get("/split-sheet-app-comparison", publicPageLimiter, (req, res) => {
+  return res.render("split-sheet-app-comparison", {
+    ...publicNavModel(),
+    socialImageUrl: socialImageUrl()
+  });
+});
+app.get("/remote-split-sheet-signing", publicPageLimiter, (req, res) => {
+  return res.render("remote-split-sheet-signing", {
     ...publicNavModel(),
     socialImageUrl: socialImageUrl()
   });
