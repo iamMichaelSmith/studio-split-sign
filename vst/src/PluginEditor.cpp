@@ -1,8 +1,11 @@
 ﻿#include "PluginEditor.h"
 #include <BinaryData.h>
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdlib>
+#include <utility>
+#include <vector>
 
 #ifndef SPLIT_SHEET_STUDIO_VERSION
 #define SPLIT_SHEET_STUDIO_VERSION "0.1.4"
@@ -766,6 +769,10 @@ SplitSheetStudioEditor::SplitSheetStudioEditor(SplitSheetStudioProcessor& value)
     styleButton(updateDownloadButton, palette, palette.panel, palette.primaryText);
     styleButton(addContributorButton, palette);
     styleButton(setEqualSplitsButton, palette);
+    styleButton(producerFiftyButton, palette);
+    styleButton(autoBalanceButton, palette);
+    styleButton(copyLastCrewButton, palette);
+    styleButton(brandingSettingsButton, palette);
     styleButton(nextStepButton, palette);
     styleButton(submitButton, palette, palette.accent, palette.card);
     styleStepButton(songStepButton, true, palette);
@@ -802,6 +809,10 @@ SplitSheetStudioEditor::SplitSheetStudioEditor(SplitSheetStudioProcessor& value)
     reviewStepButton.addListener(this);
     addContributorButton.addListener(this);
     setEqualSplitsButton.addListener(this);
+    producerFiftyButton.addListener(this);
+    autoBalanceButton.addListener(this);
+    copyLastCrewButton.addListener(this);
+    brandingSettingsButton.addListener(this);
     nextStepButton.addListener(this);
     submitButton.addListener(this);
 
@@ -820,9 +831,10 @@ SplitSheetStudioEditor::SplitSheetStudioEditor(SplitSheetStudioProcessor& value)
 
     addAndMakeVisible(contributorsViewport);
 
-    for (auto* component : std::array<juce::Component*, 15>{
+    for (auto* component : std::array<juce::Component*, 19>{
              &contributorsLabel, &contributorsHintLabel, &totalsLabel, &addContributorButton,
-             &setEqualSplitsButton, &nextStepButton, &recipientsLabel, &additionalRecipientsLabel,
+             &setEqualSplitsButton, &producerFiftyButton, &autoBalanceButton, &copyLastCrewButton,
+             &brandingSettingsButton, &nextStepButton, &recipientsLabel, &additionalRecipientsLabel,
              &agreementsLabel, &reviewSummaryTitleLabel, &reviewSummaryLabel,
              &additionalRecipientOneEditor, &additionalRecipientTwoEditor, &validationLabel, &updateNoticeLabel })
     {
@@ -881,6 +893,10 @@ SplitSheetStudioEditor::~SplitSheetStudioEditor()
     reviewStepButton.removeListener(this);
     addContributorButton.removeListener(this);
     setEqualSplitsButton.removeListener(this);
+    producerFiftyButton.removeListener(this);
+    autoBalanceButton.removeListener(this);
+    copyLastCrewButton.removeListener(this);
+    brandingSettingsButton.removeListener(this);
     nextStepButton.removeListener(this);
     submitButton.removeListener(this);
 
@@ -960,6 +976,10 @@ void SplitSheetStudioEditor::restyleControls()
     styleButton(updateDownloadButton, palette, palette.panel, palette.primaryText);
     styleButton(addContributorButton, palette);
     styleButton(setEqualSplitsButton, palette);
+    styleButton(producerFiftyButton, palette);
+    styleButton(autoBalanceButton, palette);
+    styleButton(copyLastCrewButton, palette);
+    styleButton(brandingSettingsButton, palette);
     styleButton(nextStepButton, palette);
     styleButton(submitButton, palette, palette.accent, palette.card);
     styleStepButton(songStepButton, currentStep == Step::song, palette);
@@ -1148,6 +1168,8 @@ void SplitSheetStudioEditor::resized()
     statusBadgeLabel.setBounds(statusRow.removeFromLeft(92));
     statusRow.removeFromLeft(12);
     themeSelector.setBounds(statusRow.removeFromRight(136));
+    statusRow.removeFromRight(10);
+    brandingSettingsButton.setBounds(statusRow.removeFromRight(128));
     statusRow.removeFromRight(14);
     if (updateAvailable) {
         updateDownloadButton.setBounds(statusRow.removeFromRight(150));
@@ -1204,10 +1226,17 @@ void SplitSheetStudioEditor::resized()
         }
         case Step::contributors: {
             auto row = contentArea.removeFromTop(30);
-            contributorsLabel.setBounds(row.removeFromLeft(150));
-            addContributorButton.setBounds(row.removeFromRight(150));
-            row.removeFromRight(12);
-            setEqualSplitsButton.setBounds(row.removeFromRight(150));
+            contributorsLabel.setBounds(row.removeFromLeft(140));
+            addContributorButton.setBounds(row.removeFromRight(130));
+            row.removeFromRight(8);
+            copyLastCrewButton.setBounds(row.removeFromRight(130));
+            contentArea.removeFromTop(8);
+            auto presetRow = contentArea.removeFromTop(30);
+            setEqualSplitsButton.setBounds(presetRow.removeFromLeft(120));
+            presetRow.removeFromLeft(8);
+            producerFiftyButton.setBounds(presetRow.removeFromLeft(150));
+            presetRow.removeFromLeft(8);
+            autoBalanceButton.setBounds(presetRow.removeFromLeft(140));
             contentArea.removeFromTop(8);
             contributorsHintLabel.setBounds(contentArea.removeFromTop(20));
             contentArea.removeFromTop(6);
@@ -1325,26 +1354,31 @@ if (button == &readyButton)
 
     if (button == &setEqualSplitsButton)
     {
-        if (contributorRows.empty())
-            return;
+        applyEvenSplits();
+        return;
+    }
 
-        const auto rowCount = static_cast<int>(contributorRows.size());
-        double remainingWriter = 100.0;
-        double remainingPublisher = 100.0;
+    if (button == &producerFiftyButton)
+    {
+        applyProducerFiftySplits();
+        return;
+    }
 
-        for (int index = 0; index < rowCount; ++index)
-        {
-            const bool last = index == rowCount - 1;
-            const double writer = last ? remainingWriter : std::round((10000.0 / rowCount)) / 100.0;
-            const double publisher = last ? remainingPublisher : std::round((10000.0 / rowCount)) / 100.0;
-            contributorRows[static_cast<size_t>(index)]->writerShare->setText(juce::String(writer, 2), juce::dontSendNotification);
-            contributorRows[static_cast<size_t>(index)]->publisherShare->setText(juce::String(publisher, 2), juce::dontSendNotification);
-            remainingWriter -= writer;
-            remainingPublisher -= publisher;
-        }
+    if (button == &autoBalanceButton)
+    {
+        applyAutoBalanceSplits();
+        return;
+    }
 
-        refreshReviewSummary();
-        refreshSubmitState();
+    if (button == &copyLastCrewButton)
+    {
+        copyLastSessionCrew();
+        return;
+    }
+
+    if (button == &brandingSettingsButton)
+    {
+        juce::URL(processor.getApiClient().getBaseUrl() + "/account?tab=branding").launchInDefaultBrowser();
         return;
     }
 
@@ -1384,7 +1418,9 @@ void SplitSheetStudioEditor::buildContributorRow()
 {
     auto row = std::make_unique<ContributorRow>();
     row->titleLabel = std::make_unique<juce::Label>();
+    row->savedCollaborator = std::make_unique<juce::ComboBox>();
     row->legalName = std::make_unique<juce::TextEditor>();
+    row->stageName = std::make_unique<juce::TextEditor>();
     row->role = std::make_unique<juce::ComboBox>();
     row->address = std::make_unique<juce::TextEditor>();
     row->phone = std::make_unique<juce::TextEditor>();
@@ -1413,7 +1449,21 @@ void SplitSheetStudioEditor::buildContributorRow()
     styleLabel(*row->signatureLabel, palette, 12.5f, true);
     row->signatureLabel->setColour(juce::Label::textColourId, palette.secondaryText);
 
+    styleComboBox(*row->savedCollaborator, "Saved collaborator", palette);
+    row->savedCollaborator->addItem("Select saved collaborator", 1);
+    for (int index = 0; index < static_cast<int>(savedCollaborators.size()); ++index)
+    {
+        const auto& profile = savedCollaborators[static_cast<size_t>(index)];
+        auto label = profile.legalName;
+        if (profile.stageName.isNotEmpty())
+            label << " \"" << profile.stageName << "\"";
+        if (profile.email.isNotEmpty())
+            label << " (" << profile.email << ")";
+        row->savedCollaborator->addItem(label.isNotEmpty() ? label : ("Collaborator " + juce::String(index + 1)), index + 2);
+    }
+
     styleEditor(*row->legalName, "Legal name", palette);
+    styleEditor(*row->stageName, "Stage name", palette);
     styleComboBox(*row->role, "Role", palette);
     row->role->addItem("Writer", 1);
     row->role->addItem("Producer", 2);
@@ -1443,7 +1493,18 @@ void SplitSheetStudioEditor::buildContributorRow()
         refreshSubmitState();
     };
 
+    const auto rowIndex = static_cast<int>(contributorRows.size());
+    row->savedCollaborator->onChange = [this, rowIndex]
+    {
+        if (rowIndex >= static_cast<int>(contributorRows.size()))
+            return;
+        const auto selectedId = contributorRows[static_cast<size_t>(rowIndex)]->savedCollaborator->getSelectedId();
+        if (selectedId > 1)
+            applyCollaboratorProfile(rowIndex, selectedId - 2);
+    };
+
     row->legalName->onTextChange = onChange;
+    row->stageName->onTextChange = onChange;
     row->role->onChange = onChange;
     row->address->onTextChange = onChange;
     row->phone->onTextChange = onChange;
@@ -1461,9 +1522,9 @@ void SplitSheetStudioEditor::buildContributorRow()
     row->clearSignatureButton->addListener(this);
     row->removeButton->addListener(this);
 
-    for (auto* component : std::array<juce::Component*, 16>{
-             row->titleLabel.get(), row->legalName.get(), row->role.get(), row->address.get(),
-             row->phone.get(), row->email.get(), row->pro.get(), row->ipi.get(),
+    for (auto* component : std::array<juce::Component*, 18>{
+             row->titleLabel.get(), row->savedCollaborator.get(), row->legalName.get(), row->stageName.get(),
+             row->role.get(), row->address.get(), row->phone.get(), row->email.get(), row->pro.get(), row->ipi.get(),
              row->publisherName.get(), row->publisherIpi.get(), row->writerShare.get(),
              row->publisherShare.get(), row->typedSignatureName.get(), row->signatureLabel.get(),
              row->signaturePad.get(), row->clearSignatureButton.get() })
@@ -1563,12 +1624,18 @@ void SplitSheetStudioEditor::refreshViewState()
     totalsLabel.setVisible(showContributors);
     addContributorButton.setVisible(showContributors);
     setEqualSplitsButton.setVisible(showContributors);
+    producerFiftyButton.setVisible(showContributors);
+    autoBalanceButton.setVisible(showContributors);
+    copyLastCrewButton.setVisible(showContributors);
+    brandingSettingsButton.setVisible(authed);
     contributorsViewport.setVisible(showContributors);
 
     for (auto& row : contributorRows)
     {
         row->titleLabel->setVisible(showContributors);
+        row->savedCollaborator->setVisible(showContributors);
         row->legalName->setVisible(showContributors);
+        row->stageName->setVisible(showContributors);
         row->role->setVisible(showContributors);
         row->address->setVisible(showContributors);
         row->phone->setVisible(showContributors);
@@ -1669,6 +1736,7 @@ void SplitSheetStudioEditor::restoreSessionIfNeeded()
             editor.processor.setDisplayName(response.displayName);
             editor.updateStatus("Signed in as " + (response.displayName.isNotEmpty() ? response.displayName : response.userEmail),
                                 editor.palette.success);
+            editor.loadCollaboratorRoster();
         }
         else
         {
@@ -1705,6 +1773,7 @@ void SplitSheetStudioEditor::runLogin()
             editor.updateStatus("Signed in as " + (response.displayName.isNotEmpty() ? response.displayName : response.userEmail),
                                 editor.palette.success);
             editor.refreshViewState();
+            editor.loadCollaboratorRoster();
         }
         else
         {
@@ -1739,7 +1808,12 @@ void SplitSheetStudioEditor::submitSplitSheet()
         auto& editor = *safeThis;
         if (response.ok)
         {
+            editor.lastSubmittedId = response.splitSheetId;
+            editor.lastQrUrl = response.qrUrl;
+            editor.lastQrDataUrl = response.qrDataUrl;
             editor.updateStatus("Split sheet sent for " + response.songTitle, editor.palette.success);
+            if (response.qrDataUrl.isNotEmpty())
+                editor.showQrDialog(response.qrDataUrl, response.qrUrl);
             editor.resetForm();
         }
         else
@@ -1771,6 +1845,10 @@ void SplitSheetStudioEditor::setBusy(bool busy)
     reviewStepButton.setEnabled(!busy);
     addContributorButton.setEnabled(!busy);
     setEqualSplitsButton.setEnabled(!busy);
+    producerFiftyButton.setEnabled(!busy);
+    autoBalanceButton.setEnabled(!busy);
+    copyLastCrewButton.setEnabled(!busy);
+    brandingSettingsButton.setEnabled(!busy);
     nextStepButton.setEnabled(!busy);
 
     for (auto& row : contributorRows)
@@ -1823,7 +1901,7 @@ void SplitSheetStudioEditor::refreshContributorCanvas()
 
     for (auto& row : contributorRows)
     {
-        juce::Rectangle<int> card(0, y, canvasWidth, 464);
+        juce::Rectangle<int> card(0, y, canvasWidth, 540);
         contributorCardBounds.push_back(card);
 
         auto inner = card.reduced(22);
@@ -1832,16 +1910,24 @@ void SplitSheetStudioEditor::refreshContributorCanvas()
         row->removeButton->setBounds(titleRow.removeFromRight(34));
         inner.removeFromTop(8);
 
+        auto rosterRow = inner.removeFromTop(30);
+        row->savedCollaborator->setBounds(rosterRow);
+        inner.removeFromTop(8);
+
         auto row1 = inner.removeFromTop(30);
         row->legalName->setBounds(row1.removeFromLeft((inner.getWidth() - 12) / 2));
         row1.removeFromLeft(12);
-        row->role->setBounds(row1);
+        row->stageName->setBounds(row1);
+        inner.removeFromTop(8);
+
+        auto roleRow = inner.removeFromTop(30);
+        row->role->setBounds(roleRow.removeFromLeft((inner.getWidth() - 12) / 2));
+        roleRow.removeFromLeft(12);
+        row->phone->setBounds(roleRow);
         inner.removeFromTop(8);
 
         auto row2 = inner.removeFromTop(30);
-        row->address->setBounds(row2.removeFromLeft((inner.getWidth() - 12) / 2));
-        row2.removeFromLeft(12);
-        row->phone->setBounds(row2);
+        row->address->setBounds(row2);
         inner.removeFromTop(8);
 
         auto row3 = inner.removeFromTop(30);
@@ -2248,6 +2334,7 @@ juce::var SplitSheetStudioEditor::buildSubmissionPayload() const
     {
         auto* contributor = new juce::DynamicObject();
         contributor->setProperty("legalName", row->legalName->getText().trim());
+        contributor->setProperty("stageName", row->stageName->getText().trim());
         contributor->setProperty("role", row->role->getText().trim());
         contributor->setProperty("address", row->address->getText().trim());
         contributor->setProperty("phone", row->phone->getText().trim());
@@ -2314,4 +2401,344 @@ void SplitSheetStudioEditor::populateSignedInDefaults()
 {
     const auto display = processor.getDisplayName().isNotEmpty() ? processor.getDisplayName() : processor.getUserEmail();
     welcomeLabel.setText("Signed in as " + display, juce::dontSendNotification);
+}
+
+void SplitSheetStudioEditor::applyEvenSplits()
+{
+    if (contributorRows.empty())
+        return;
+
+    const auto rowCount = static_cast<int>(contributorRows.size());
+    const int base = 10000 / rowCount;
+    int remainder = 10000 - (base * rowCount);
+
+    for (int index = 0; index < rowCount; ++index)
+    {
+        const int cents = base + (index < remainder ? 1 : 0);
+        const auto text = juce::String(cents / 100.0, 2);
+        contributorRows[static_cast<size_t>(index)]->writerShare->setText(text, juce::dontSendNotification);
+        contributorRows[static_cast<size_t>(index)]->publisherShare->setText(text, juce::dontSendNotification);
+    }
+
+    refreshReviewSummary();
+    refreshSubmitState();
+}
+
+void SplitSheetStudioEditor::applyProducerFiftySplits()
+{
+    if (contributorRows.empty())
+        return;
+
+    const auto rowCount = static_cast<int>(contributorRows.size());
+    int producerIndex = 0;
+    for (int index = 0; index < rowCount; ++index)
+    {
+        if (contributorRows[static_cast<size_t>(index)]->role->getText().containsIgnoreCase("Producer"))
+        {
+            producerIndex = index;
+            break;
+        }
+    }
+
+    if (rowCount == 1)
+    {
+        contributorRows[0]->writerShare->setText("100.00", juce::dontSendNotification);
+        contributorRows[0]->publisherShare->setText("100.00", juce::dontSendNotification);
+    }
+    else
+    {
+        const int restCount = rowCount - 1;
+        const int restBase = 5000 / restCount;
+        int remainder = 5000 - (restBase * restCount);
+        int restCursor = 0;
+
+        for (int index = 0; index < rowCount; ++index)
+        {
+            juce::String text;
+            if (index == producerIndex)
+            {
+                text = "50.00";
+            }
+            else
+            {
+                const int cents = restBase + (restCursor < remainder ? 1 : 0);
+                text = juce::String(cents / 100.0, 2);
+                ++restCursor;
+            }
+
+            contributorRows[static_cast<size_t>(index)]->writerShare->setText(text, juce::dontSendNotification);
+            contributorRows[static_cast<size_t>(index)]->publisherShare->setText(text, juce::dontSendNotification);
+        }
+    }
+
+    refreshReviewSummary();
+    refreshSubmitState();
+}
+
+void SplitSheetStudioEditor::applyAutoBalanceSplits()
+{
+    if (contributorRows.empty())
+        return;
+
+    auto balanceField = [this](bool writerField)
+    {
+        const auto rowCount = static_cast<int>(contributorRows.size());
+        std::vector<double> values;
+        values.reserve(static_cast<size_t>(rowCount));
+        double sum = 0.0;
+        for (const auto& row : contributorRows)
+        {
+            const auto value = std::max(0.0, shareValue(writerField ? row->writerShare->getText() : row->publisherShare->getText()));
+            values.push_back(value);
+            sum += value;
+        }
+
+        std::vector<int> cents(static_cast<size_t>(rowCount), 0);
+        if (sum <= 0.0)
+        {
+            const int base = 10000 / rowCount;
+            int remainder = 10000 - (base * rowCount);
+            for (int index = 0; index < rowCount; ++index)
+                cents[static_cast<size_t>(index)] = base + (index < remainder ? 1 : 0);
+        }
+        else
+        {
+            std::vector<double> scaled;
+            scaled.reserve(static_cast<size_t>(rowCount));
+            for (const auto value : values)
+                scaled.push_back((value / sum) * 100.0);
+
+            int allocated = 0;
+            for (int index = 0; index < rowCount; ++index)
+            {
+                cents[static_cast<size_t>(index)] = static_cast<int>(std::floor(std::round(scaled[static_cast<size_t>(index)] * 100.0)));
+                // Use truncating floor of toCents equivalent
+                cents[static_cast<size_t>(index)] = static_cast<int>(std::floor(scaled[static_cast<size_t>(index)] * 100.0 + 1e-9));
+                allocated += cents[static_cast<size_t>(index)];
+            }
+
+            int remainder = 10000 - allocated;
+            std::vector<std::pair<double, int>> fractional;
+            for (int index = 0; index < rowCount; ++index)
+            {
+                const auto exact = scaled[static_cast<size_t>(index)] * 100.0;
+                fractional.push_back({ exact - cents[static_cast<size_t>(index)], index });
+            }
+            std::sort(fractional.begin(), fractional.end(), [](const auto& a, const auto& b)
+            {
+                if (a.first == b.first)
+                    return a.second < b.second;
+                return a.first > b.first;
+            });
+            for (int i = 0; i < remainder; ++i)
+                cents[static_cast<size_t>(fractional[static_cast<size_t>(i % rowCount)].second)] += 1;
+        }
+
+        for (int index = 0; index < rowCount; ++index)
+        {
+            const auto text = juce::String(cents[static_cast<size_t>(index)] / 100.0, 2);
+            if (writerField)
+                contributorRows[static_cast<size_t>(index)]->writerShare->setText(text, juce::dontSendNotification);
+            else
+                contributorRows[static_cast<size_t>(index)]->publisherShare->setText(text, juce::dontSendNotification);
+        }
+    };
+
+    balanceField(true);
+    balanceField(false);
+    refreshReviewSummary();
+    refreshSubmitState();
+}
+
+void SplitSheetStudioEditor::loadCollaboratorRoster()
+{
+    if (!isAuthenticated())
+        return;
+
+    juce::Component::SafePointer<SplitSheetStudioEditor> safeThis(this);
+    processor.getApiClient().fetchCollaborators(processor.getAccessToken(),
+                                                [safeThis](SplitSheetApiClient::CollaboratorsResponse response)
+    {
+        if (safeThis == nullptr)
+            return;
+
+        auto& editor = *safeThis;
+        editor.savedCollaborators = response.profiles;
+        for (auto& row : editor.contributorRows)
+        {
+            row->savedCollaborator->clear(juce::dontSendNotification);
+            row->savedCollaborator->addItem("Select saved collaborator", 1);
+            for (int index = 0; index < static_cast<int>(editor.savedCollaborators.size()); ++index)
+            {
+                const auto& profile = editor.savedCollaborators[static_cast<size_t>(index)];
+                auto label = profile.legalName;
+                if (profile.stageName.isNotEmpty())
+                    label << " \"" << profile.stageName << "\"";
+                if (profile.email.isNotEmpty())
+                    label << " (" << profile.email << ")";
+                row->savedCollaborator->addItem(label.isNotEmpty() ? label : ("Collaborator " + juce::String(index + 1)), index + 2);
+            }
+            row->savedCollaborator->setSelectedId(1, juce::dontSendNotification);
+        }
+    });
+}
+
+void SplitSheetStudioEditor::copyLastSessionCrew()
+{
+    if (!isAuthenticated())
+        return;
+
+    updateStatus("Loading last session crew...", palette.warning);
+    setBusy(true);
+    juce::Component::SafePointer<SplitSheetStudioEditor> safeThis(this);
+    processor.getApiClient().fetchLastCrew(processor.getAccessToken(),
+                                           [safeThis](SplitSheetApiClient::LastCrewResponse response)
+    {
+        if (safeThis == nullptr)
+            return;
+
+        auto& editor = *safeThis;
+        editor.setBusy(false);
+        if (!response.ok || !response.enabled || response.contributors.empty())
+        {
+            editor.updateStatus(response.enabled ? "No previous session crew found." : "Crew copy needs Creator or Studio.",
+                                editor.palette.warning);
+            return;
+        }
+
+        while (editor.contributorRows.size() > 1)
+            editor.removeContributorRow(static_cast<int>(editor.contributorRows.size()) - 1);
+
+        for (size_t index = 0; index < response.contributors.size(); ++index)
+        {
+            if (index > 0)
+                editor.buildContributorRow();
+
+            auto& row = editor.contributorRows[index];
+            const auto& profile = response.contributors[index];
+            row->legalName->setText(profile.legalName, juce::dontSendNotification);
+            row->stageName->setText(profile.stageName, juce::dontSendNotification);
+            row->address->setText(profile.address, juce::dontSendNotification);
+            row->phone->setText(profile.phone, juce::dontSendNotification);
+            row->email->setText(profile.email, juce::dontSendNotification);
+            row->pro->setText(profile.pro, juce::dontSendNotification);
+            row->ipi->setText(profile.ipi, juce::dontSendNotification);
+            row->publisherName->setText(profile.publisherName, juce::dontSendNotification);
+            row->publisherIpi->setText(profile.publisherIpi, juce::dontSendNotification);
+
+            if (profile.role.isNotEmpty())
+            {
+                bool matched = false;
+                for (int item = 1; item <= row->role->getNumItems(); ++item)
+                {
+                    if (row->role->getItemText(item - 1).equalsIgnoreCase(profile.role))
+                    {
+                        row->role->setSelectedId(item, juce::dontSendNotification);
+                        matched = true;
+                        break;
+                    }
+                }
+                if (!matched)
+                    row->role->setSelectedId(6, juce::dontSendNotification);
+            }
+
+            if (index < response.writerShares.size())
+                row->writerShare->setText(juce::String(response.writerShares[index], 2), juce::dontSendNotification);
+            if (index < response.publisherShares.size())
+                row->publisherShare->setText(juce::String(response.publisherShares[index], 2), juce::dontSendNotification);
+        }
+
+        editor.refreshRecipientButtons();
+        editor.refreshContributorCanvas();
+        editor.refreshReviewSummary();
+        editor.refreshSubmitState();
+        editor.resized();
+        editor.updateStatus("Loaded crew from " + (response.songTitle.isNotEmpty() ? response.songTitle : "last session"),
+                            editor.palette.success);
+    });
+}
+
+void SplitSheetStudioEditor::applyCollaboratorProfile(int rowIndex, int profileId)
+{
+    if (rowIndex < 0 || rowIndex >= static_cast<int>(contributorRows.size()))
+        return;
+    if (profileId < 0 || profileId >= static_cast<int>(savedCollaborators.size()))
+        return;
+
+    auto& row = contributorRows[static_cast<size_t>(rowIndex)];
+    const auto& profile = savedCollaborators[static_cast<size_t>(profileId)];
+    row->legalName->setText(profile.legalName, juce::dontSendNotification);
+    row->stageName->setText(profile.stageName, juce::dontSendNotification);
+    row->address->setText(profile.address, juce::dontSendNotification);
+    row->phone->setText(profile.phone, juce::dontSendNotification);
+    row->email->setText(profile.email, juce::dontSendNotification);
+    row->pro->setText(profile.pro, juce::dontSendNotification);
+    row->ipi->setText(profile.ipi, juce::dontSendNotification);
+    row->publisherName->setText(profile.publisherName, juce::dontSendNotification);
+    row->publisherIpi->setText(profile.publisherIpi, juce::dontSendNotification);
+
+    if (profile.role.isNotEmpty())
+    {
+        for (int item = 1; item <= row->role->getNumItems(); ++item)
+        {
+            if (row->role->getItemText(item - 1).equalsIgnoreCase(profile.role))
+            {
+                row->role->setSelectedId(item, juce::dontSendNotification);
+                break;
+            }
+        }
+    }
+
+    refreshRecipientButtons();
+    refreshReviewSummary();
+    refreshSubmitState();
+}
+
+void SplitSheetStudioEditor::showQrDialog(const juce::String& qrDataUrl, const juce::String& qrUrl)
+{
+    auto* content = new juce::Component();
+    content->setSize(360, 420);
+
+    auto* title = new juce::Label("qrTitle", "Scan to sign");
+    title->setBounds(20, 16, 320, 28);
+    title->setFont(juce::FontOptions(18.0f, juce::Font::bold));
+    content->addAndMakeVisible(title);
+
+    auto* hint = new juce::Label("qrHint", "Collaborators can scan this QR code on their phone to pick a slot and sign.");
+    hint->setBounds(20, 48, 320, 48);
+    hint->setJustificationType(juce::Justification::topLeft);
+    content->addAndMakeVisible(hint);
+
+    auto* imageComponent = new juce::ImageComponent("qrImage");
+    imageComponent->setBounds(70, 110, 220, 220);
+    if (qrDataUrl.startsWith("data:image"))
+    {
+        const auto comma = qrDataUrl.indexOfChar(',');
+        if (comma > 0)
+        {
+            auto encoded = qrDataUrl.substring(comma + 1);
+            juce::MemoryOutputStream decoded;
+            if (juce::Base64::convertFromBase64(decoded, encoded))
+            {
+                auto image = juce::ImageFileFormat::loadFrom(decoded.getData(), decoded.getDataSize());
+                imageComponent->setImage(image);
+            }
+        }
+    }
+    content->addAndMakeVisible(imageComponent);
+
+    auto* urlLabel = new juce::Label("qrUrl", qrUrl);
+    urlLabel->setBounds(20, 340, 320, 40);
+    urlLabel->setFont(juce::FontOptions(11.0f));
+    urlLabel->setJustificationType(juce::Justification::centred);
+    content->addAndMakeVisible(urlLabel);
+
+    juce::DialogWindow::LaunchOptions options;
+    options.content.setOwned(content);
+    options.dialogTitle = "Studio QR Sign";
+    options.dialogBackgroundColour = palette.panel;
+    options.escapeKeyTriggersCloseButton = true;
+    options.useNativeTitleBar = true;
+    options.resizable = false;
+    options.launchAsync();
 }

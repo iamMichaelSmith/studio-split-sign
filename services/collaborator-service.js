@@ -11,6 +11,7 @@ function nowIso() {
 function normalizeProfile(input = {}) {
   return {
     legalName: String(input.legalName || "").trim(),
+    stageName: String(input.stageName || "").trim(),
     role: String(input.role || "").trim(),
     address: String(input.address || "").trim(),
     phone: String(input.phone || "").trim(),
@@ -29,6 +30,7 @@ function rowToProfile(row) {
     ownerUserId: row.owner_user_id,
     sourceSubmissionId: row.source_submission_id || null,
     legalName: row.legal_name || "",
+    stageName: row.stage_name || "",
     role: row.role || "",
     address: row.address || "",
     phone: row.phone || "",
@@ -52,6 +54,7 @@ function profileParams({ id = nanoid(10), ownerUserId, sourceSubmissionId = null
     normalizedEmail: normalizeEmail(profile.email),
     sourceSubmissionId,
     legalName: profile.legalName,
+    stageName: profile.stageName,
     role: profile.role,
     address: profile.address,
     phone: profile.phone,
@@ -66,6 +69,13 @@ function profileParams({ id = nanoid(10), ownerUserId, sourceSubmissionId = null
   };
 }
 
+function ensureSqliteStageName(db) {
+  const columns = new Set((db.prepare(`PRAGMA table_info(collaborator_profiles)`).all() || []).map((row) => row.name));
+  if (!columns.has("stage_name")) {
+    db.exec(`ALTER TABLE collaborator_profiles ADD COLUMN stage_name TEXT`);
+  }
+}
+
 function createSqliteAdapter(db) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS collaborator_profiles (
@@ -74,6 +84,7 @@ function createSqliteAdapter(db) {
       normalized_email TEXT NOT NULL,
       source_submission_id TEXT,
       legal_name TEXT,
+      stage_name TEXT,
       role TEXT,
       address TEXT,
       phone TEXT,
@@ -91,6 +102,7 @@ function createSqliteAdapter(db) {
     CREATE INDEX IF NOT EXISTS idx_collaborator_profiles_owner ON collaborator_profiles(owner_user_id);
     CREATE INDEX IF NOT EXISTS idx_collaborator_profiles_email ON collaborator_profiles(normalized_email);
   `);
+  ensureSqliteStageName(db);
 
   const listStmt = db.prepare(`
     SELECT * FROM collaborator_profiles
@@ -103,17 +115,18 @@ function createSqliteAdapter(db) {
   const upsertStmt = db.prepare(`
     INSERT INTO collaborator_profiles (
       id, owner_user_id, normalized_email, source_submission_id,
-      legal_name, role, address, phone, email, pro, ipi, publisher_name, publisher_ipi,
+      legal_name, stage_name, role, address, phone, email, pro, ipi, publisher_name, publisher_ipi,
       approved_at, created_at, updated_at
     )
     VALUES (
       @id, @ownerUserId, @normalizedEmail, @sourceSubmissionId,
-      @legalName, @role, @address, @phone, @email, @pro, @ipi, @publisherName, @publisherIpi,
+      @legalName, @stageName, @role, @address, @phone, @email, @pro, @ipi, @publisherName, @publisherIpi,
       @approvedAt, @createdAt, @updatedAt
     )
     ON CONFLICT(owner_user_id, normalized_email) DO UPDATE SET
       source_submission_id = excluded.source_submission_id,
       legal_name = excluded.legal_name,
+      stage_name = excluded.stage_name,
       role = excluded.role,
       address = excluded.address,
       phone = excluded.phone,
@@ -160,6 +173,7 @@ function createPostgresAdapter(pool) {
         normalized_email TEXT NOT NULL,
         source_submission_id TEXT,
         legal_name TEXT,
+        stage_name TEXT,
         role TEXT,
         address TEXT,
         phone TEXT,
@@ -176,6 +190,7 @@ function createPostgresAdapter(pool) {
 
       CREATE INDEX IF NOT EXISTS idx_collaborator_profiles_owner ON collaborator_profiles(owner_user_id);
       CREATE INDEX IF NOT EXISTS idx_collaborator_profiles_email ON collaborator_profiles(normalized_email);
+      ALTER TABLE collaborator_profiles ADD COLUMN IF NOT EXISTS stage_name TEXT;
     `);
   })();
 
@@ -201,13 +216,14 @@ function createPostgresAdapter(pool) {
       const result = await pool.query(`
         INSERT INTO collaborator_profiles (
           id, owner_user_id, normalized_email, source_submission_id,
-          legal_name, role, address, phone, email, pro, ipi, publisher_name, publisher_ipi,
+          legal_name, stage_name, role, address, phone, email, pro, ipi, publisher_name, publisher_ipi,
           approved_at, created_at, updated_at
         )
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
         ON CONFLICT(owner_user_id, normalized_email) DO UPDATE SET
           source_submission_id = excluded.source_submission_id,
           legal_name = excluded.legal_name,
+          stage_name = excluded.stage_name,
           role = excluded.role,
           address = excluded.address,
           phone = excluded.phone,
@@ -221,7 +237,7 @@ function createPostgresAdapter(pool) {
         RETURNING *
       `, [
         params.id, params.ownerUserId, params.normalizedEmail, params.sourceSubmissionId,
-        params.legalName, params.role, params.address, params.phone, params.email,
+        params.legalName, params.stageName, params.role, params.address, params.phone, params.email,
         params.pro, params.ipi, params.publisherName, params.publisherIpi,
         params.approvedAt, params.createdAt, params.updatedAt
       ]);
@@ -268,5 +284,6 @@ function createCollaboratorService({ db, provider = "sqlite" }) {
 }
 
 module.exports = {
-  createCollaboratorService
+  createCollaboratorService,
+  normalizeProfile
 };

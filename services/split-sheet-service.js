@@ -42,6 +42,7 @@ function includesMasterRights(rightsScope) {
 function normalizeContributor(raw = {}) {
   return {
     legalName: String(raw.legalName || "").trim(),
+    stageName: String(raw.stageName || "").trim(),
     role: String(raw.role || "").trim(),
     address: String(raw.address || "").trim(),
     phone: String(raw.phone || "").trim(),
@@ -77,6 +78,7 @@ function parseContributorArrayInput(input) {
 
 function parseFlatContributorInput(input) {
   const names = pickArray(input, "legalName");
+  const stageNames = pickArray(input, "stageName");
   const roles = pickArray(input, "role");
   const addresses = pickArray(input, "address");
   const phones = pickArray(input, "phone");
@@ -93,6 +95,7 @@ function parseFlatContributorInput(input) {
 
   const count = Math.max(
     names.length,
+    stageNames.length,
     roles.length,
     addresses.length,
     phones.length,
@@ -110,6 +113,7 @@ function parseFlatContributorInput(input) {
 
   return Array.from({ length: count }, (_, index) => normalizeContributor({
     legalName: names[index],
+    stageName: stageNames[index],
     role: roles[index],
     address: addresses[index],
     phone: phones[index],

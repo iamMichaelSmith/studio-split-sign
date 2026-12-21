@@ -1,0 +1,117 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sign from QR | Split Sheet Studio</title>
+  <link rel="stylesheet" href="/style.css">
+  <%- include('partials/analytics') %>
+</head>
+<body>
+  <div class="wrap signer-wrap">
+    <div class="signer-hero">
+      <span class="landing-kicker">Studio QR sign</span>
+      <h1>Confirm and sign</h1>
+      <p>Finish your details for <b><%= doc.payload.songTitle %></b>, then sign with your thumb or finger.</p>
+    </div>
+
+    <div class="card">
+      <div class="signer-summary-grid">
+        <div><span class="small">Song</span><strong><%= doc.payload.songTitle %></strong></div>
+        <div><span class="small">Signing as</span><strong><%= signer.legalName || signer.email || ('Contributor #' + (slotIndex + 1)) %></strong></div>
+        <div><span class="small">Role</span><strong><%= signer.role || 'Pending' %></strong></div>
+        <div><span class="small">Submission</span><strong><%= doc.id %></strong></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Proposed ownership</h2>
+      <div class="signer-split-list">
+        <% (doc.payload.contributors || []).forEach(function(row, index){ %>
+          <div class="signer-split-row <%= index === slotIndex ? 'current-signer' : '' %>">
+            <div><strong><%= row.legalName || row.email || ('Contributor #' + (index + 1)) %></strong><span class="small"><%= row.role || 'Details pending' %><%= index === slotIndex ? ' · You' : '' %></span></div>
+            <% if (doc.payload.rightsScope !== 'master') { %>
+              <div><span class="small">Writer</span><strong><%= row.writerShare %>%</strong></div>
+              <div><span class="small">Publisher</span><strong><%= row.publisherShare %>%</strong></div>
+            <% } %>
+            <% if (doc.payload.rightsScope === 'master' || doc.payload.rightsScope === 'composition-and-master') { %>
+              <div><span class="small">Master</span><strong><%= row.masterShare %>%</strong></div>
+            <% } %>
+            <div><span class="pill <%= row.signedAt ? 'status-signed' : 'status-invited' %>"><%= row.signedAt ? 'Signed' : 'Awaiting signature' %></span></div>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+
+    <% if (error) { %><div class="card form-error"><b><%= error %></b></div><% } %>
+
+    <form method="post" action="/split-sheet/qr/<%= doc.id %>/<%= token %>" class="card signer-form" id="signerForm">
+      <input type="hidden" name="slotIndex" value="<%= slotIndex %>">
+      <input type="hidden" name="joinMode" value="<%= joinMode ? '1' : '0' %>">
+      <h2>Your details</h2>
+      <div class="row">
+        <div><label>Legal name</label><input name="legalName" value="<%= signer.legalName || '' %>" required autocomplete="name"></div>
+        <div><label>Stage name</label><input name="stageName" value="<%= signer.stageName || '' %>" autocomplete="nickname"></div>
+      </div>
+      <div class="row">
+        <div><label>Role</label><input name="role" value="<%= signer.role || '' %>" required placeholder="artist / producer / writer"></div>
+        <div><label>Email</label><input type="email" name="email" value="<%= signer.email || '' %>" required autocomplete="email"></div>
+      </div>
+      <div class="row">
+        <div><label>Phone</label><input name="phone" value="<%= signer.phone || '' %>" required autocomplete="tel"></div>
+        <div><label>PRO</label><input name="pro" value="<%= signer.pro || '' %>" required placeholder="ASCAP / BMI / SESAC / etc."></div>
+      </div>
+      <label>Address</label>
+      <input name="address" value="<%= signer.address || '' %>" required autocomplete="street-address">
+      <div class="row">
+        <div><label>IPI number</label><input name="ipi" value="<%= signer.ipi || '' %>" required inputmode="numeric"></div>
+        <div><label>Publisher name</label><input name="publisherName" value="<%= signer.publisherName || '' %>" <%= doc.payload.rightsScope === 'master' ? '' : 'required' %>></div>
+      </div>
+      <div class="row">
+        <div><label>Publisher IPI</label><input name="publisherIpi" value="<%= signer.publisherIpi || '' %>" <%= doc.payload.rightsScope === 'master' ? '' : 'required' %>></div>
+        <div></div>
+      </div>
+
+      <label class="agreement-check">
+        <input type="checkbox" name="agreeToSplits" value="yes" required>
+        <span>I reviewed the complete split above and agree that the percentages shown are accurate.</span>
+      </label>
+
+      <label>Type your full legal name</label>
+      <input name="typedSignatureName" value="<%= signer.typedSignatureName || signer.legalName || '' %>" required autocomplete="name">
+
+      <h3>Draw your signature</h3>
+      <div class="sig-wrap signer-canvas"><canvas id="sig" class="sig"></canvas><span class="sig-hint" id="sig-hint">Draw signature here</span></div>
+      <input type="hidden" id="signatureData" name="signatureData" value="<%= signer.signatureData || '' %>">
+      <div class="inline-actions"><button type="button" id="clearSig" class="secondary-button">Clear signature</button></div>
+
+      <label class="agreement-check marketing-opt-in">
+        <input type="checkbox" name="marketingOptIn" value="yes">
+        <span>Optional: send me educational music-rights articles and Split Sheet Studio product updates.</span>
+      </label>
+
+      <button type="submit" id="signButton">Confirm and sign split sheet</button>
+      <p class="small"><a href="/split-sheet/qr/<%= doc.id %>/<%= token %>">Back to slot picker</a></p>
+    </form>
+  </div>
+  <script nonce="<%= cspNonce %>" src="/vendor/signature_pad/signature_pad.umd.min.js"></script>
+  <script nonce="<%= cspNonce %>">
+    const canvas=document.getElementById('sig');
+    const input=document.getElementById('signatureData');
+    const hint=document.getElementById('sig-hint');
+    const form=document.getElementById('signerForm');
+    if (typeof SignaturePad === 'undefined') {
+      hint.textContent = 'Signature tool failed to load. Refresh the page.';
+    } else {
+      const pad=new SignaturePad(canvas,{backgroundColor:'rgb(255,255,255)'});
+      const resize=()=>{const ratio=Math.max(window.devicePixelRatio||1,1);const data=input.value;canvas.width=canvas.offsetWidth*ratio;canvas.height=canvas.offsetHeight*ratio;canvas.getContext('2d').scale(ratio,ratio);if(data&&data.startsWith('data:image/')){try{pad.fromDataURL(data);}catch{}}};
+      const sync=()=>{const has=!pad.isEmpty();input.value=has?pad.toDataURL():'';hint.style.display=has?'none':'block';};
+      resize();window.addEventListener('resize',resize);
+      canvas.addEventListener('mouseup',sync);canvas.addEventListener('touchend',sync);canvas.addEventListener('pointerup',sync);
+      document.getElementById('clearSig').addEventListener('click',()=>{pad.clear();sync();});
+      form.addEventListener('submit',(event)=>{sync();if(!input.value){event.preventDefault();alert('Please draw your signature before submitting.');}});
+      sync();
+    }
+  </script>
+</body>
+</html>

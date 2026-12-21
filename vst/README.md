@@ -9,15 +9,19 @@ This is the JUCE-based native client for Split Sheet Studio. It builds `VST3` an
 - `/api/auth/login` request flow
 - status display for the current session
 - multi-step split-sheet submission UI
+- collaborator roster picker + **Copy Last Session's Crew**
+- split presets: **Split Evenly**, **50% Producer / Rest**, **Auto-Balance 100%**
+- post-submit **Scan to Sign** QR dialog for pending invite sheets
+- Studio branding settings deep-link to the web account tab
 - installer packaging path for Windows VST3 + standalone delivery
 - macOS Audio Unit build path for Logic Pro
 - default hosted API target: `https://app.splitsheetstudio.com`
-- selectable Bronze, Paper Thin, Denim, and Soft skins embedded into the plugin binary
+- selectable skins embedded into the plugin binary
 - theme preference saved in plug-in state
 
 ## Current limitations
 - draft list/create/update history is not connected yet
-- no automatic license / purchase gating yet
+- logo upload happens in the web account branding tab (plugin opens that page)
 - a public release requires an Authenticode certificate; unsigned development builds are blocked by the release command
 - compatibility still needs manual verification in each supported Windows VST3 host
 - the macOS package must be built on a Mac, signed with Developer ID certificates, notarized by Apple, and validated in Logic Pro before Mac support is advertised publicly
@@ -72,7 +76,13 @@ powershell -ExecutionPolicy Bypass -File .\package-installer.ps1 -InstallAfterBu
 ```
 
 Expected installer output:
-- `vst\dist\SplitSheetStudio-Setup-0.1.0.exe`
+- `vst\dist\SplitSheetStudio-Setup-0.1.5.exe`
+
+Root npm wrappers:
+- `npm run vst:build`
+- `npm run vst:package`
+- `npm run vst:verify`
+- `npm run vst:release` (requires signing)
 
 Verify the build artifacts and the currently installed VST3:
 

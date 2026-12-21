@@ -53,7 +53,11 @@
       <p class="small">Complete any missing contributor details first. These details will appear in the final locked split sheet PDF.</p>
       <div class="row">
         <div><label>Legal name</label><input name="legalName" value="<%= signer.legalName || '' %>" required autocomplete="name"></div>
+        <div><label>Stage name</label><input name="stageName" value="<%= signer.stageName || '' %>" autocomplete="nickname"></div>
+      </div>
+      <div class="row">
         <div><label>Role</label><input name="role" value="<%= signer.role || '' %>" required placeholder="artist / producer / writer"></div>
+        <div></div>
       </div>
       <div class="row">
         <div><label>Email</label><input type="email" value="<%= signer.email || '' %>" readonly></div>

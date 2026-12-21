@@ -24,7 +24,7 @@
     </div>
 
     <nav class="account-tabs" aria-label="Account sections">
-      <% for (const tab of ["overview", "vault", "collaborators", "resources", "vst", "plans"]) { %>
+      <% for (const tab of ["overview", "vault", "collaborators", "branding", "resources", "vst", "plans"]) { %>
         <a class="account-tab<%= accountTab === tab ? " active" : "" %>" href="/account?tab=<%= tab %>"<% if (accountTab === tab) { %> aria-current="page"<% } %>><%= tab === "vst" ? "VST" : (tab === "collaborators" ? "Collaborators" : tab.charAt(0).toUpperCase() + tab.slice(1)) %></a>
       <% } %>
     </nav>
@@ -144,9 +144,12 @@
         <div>
           <div class="stat-label">Reusable after signing</div>
           <h2>Approved Collaborators</h2>
-          <p class="small">Collaborators appear here only after they approve and sign a split sheet. This keeps your reuse list clean and verified.</p>
+          <p class="small">Collaborators are saved when they are added to a sent sheet or finish signing. Use one-click add or Copy Last Session's Crew on the split sheet form.</p>
         </div>
-        <a class="button-link button-link-secondary" href="<%= splitSheetUrl %>">Create split sheet</a>
+        <div class="vault-actions">
+          <a class="button-link button-link-secondary" href="<%= splitSheetUrl %>?copyLastCrew=1">Copy last crew</a>
+          <a class="button-link button-link-secondary" href="<%= splitSheetUrl %>">Create split sheet</a>
+        </div>
       </div>
       <% if (collaboratorNotice === "deleted") { %>
         <div class="card legal-note">Approved collaborator deleted.</div>
@@ -171,7 +174,7 @@
           <div class="timeline-top">
             <div>
               <div class="stat-label">Approved profile</div>
-              <b><%= profile.legalName || profile.email %></b>
+              <b><%= profile.legalName || profile.email %></b><% if (profile.stageName) { %> <span class="small">· <%= profile.stageName %></span><% } %>
               <div class="small"><%= profile.email %><% if (profile.role) { %> · <%= profile.role %><% } %><% if (profile.pro) { %> · <%= profile.pro %><% } %></div>
               <div class="small">Approved: <%= profile.approvedAt %><% if (profile.sourceSubmissionId) { %> · Source ID <%= profile.sourceSubmissionId %><% } %></div>
             </div>
@@ -186,6 +189,59 @@
           </div>
         </div>
       <% }) %>
+    </div>
+    <% } %>
+
+    <% if (accountTab === "branding") { %>
+    <div class="card">
+      <div class="timeline-top">
+        <div>
+          <div class="stat-label">Studio plan</div>
+          <h2>Studio-branded PDFs</h2>
+          <p class="small">Upload a studio logo for signed PDF headers. Free and Creator packets keep the standard Split Sheet Studio brand mark.</p>
+        </div>
+      </div>
+      <% if (brandingNotice === "saved") { %>
+        <div class="card legal-note">Studio logo saved. New completed PDFs will use it.</div>
+      <% } else if (brandingNotice === "removed") { %>
+        <div class="card legal-note">Studio logo removed.</div>
+      <% } else if (brandingNotice === "invalid" || brandingNotice === "error") { %>
+        <div class="card form-error">Could not save that logo. Use PNG, JPG, or SVG under 512KB.</div>
+      <% } %>
+      <% if (!branding.enabled) { %>
+        <div class="empty-state">
+          <h3>Custom studio logos are a Studio-plan feature.</h3>
+          <p class="small">Upgrade to Studio to place your logo on signed PDF packets. Creator and Free keep the Split Sheet Studio brand presentation.</p>
+          <a class="button-link" href="/account?tab=plans">View plans</a>
+        </div>
+      <% } else { %>
+        <% if (branding.hasLogo) { %>
+          <p><img src="<%= branding.logoUrl %>" alt="Current studio logo" style="max-width:180px;max-height:120px;background:#111;padding:10px;border-radius:8px;"></p>
+          <form method="post" action="/account/branding/logo/delete"><button class="secondary-button" type="submit">Remove logo</button></form>
+        <% } %>
+        <form id="brandingLogoForm" method="post" action="/account/branding/logo" class="card" style="margin-top:12px;">
+          <input type="hidden" name="dataUrl" id="logoDataUrl">
+          <input type="hidden" name="filename" id="logoFilename">
+          <label>Upload studio logo (PNG / JPG / SVG, max 512KB)</label>
+          <input type="file" id="logoFile" accept="image/png,image/jpeg,image/svg+xml,.png,.jpg,.jpeg,.svg">
+          <button type="submit" style="margin-top:12px;">Save logo</button>
+        </form>
+        <script nonce="<%= cspNonce %>">
+          document.getElementById('brandingLogoForm').addEventListener('submit', function(event) {
+            const file = document.getElementById('logoFile').files[0];
+            if (!file) { event.preventDefault(); alert('Choose a logo file first.'); return; }
+            if (file.size > 512 * 1024) { event.preventDefault(); alert('Logo must be 512KB or smaller.'); return; }
+            event.preventDefault();
+            const reader = new FileReader();
+            reader.onload = function() {
+              document.getElementById('logoDataUrl').value = String(reader.result || '');
+              document.getElementById('logoFilename').value = file.name || 'logo';
+              event.target.submit();
+            };
+            reader.readAsDataURL(file);
+          });
+        </script>
+      <% } %>
     </div>
     <% } %>
 
