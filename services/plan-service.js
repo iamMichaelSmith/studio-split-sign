@@ -43,7 +43,7 @@ const PLAN_DEFINITIONS = {
     compareAtPriceLabel: "$30/mo",
     annualCompareAtPriceLabel: "$300/yr",
     discountLabel: "Launch deal",
-    description: "For studios, engineers, managers, and regular session workflows. Includes approved collaborator profiles, the Windows VST3 plugin, and standalone app."
+    description: "For studios, engineers, managers, and regular session workflows. Includes approved collaborator profiles, custom studio-branded PDFs, the Windows VST3 plugin, and standalone app."
   }
 };
 

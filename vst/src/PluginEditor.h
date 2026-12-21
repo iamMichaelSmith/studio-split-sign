@@ -66,7 +66,9 @@ private:
     struct ContributorRow
     {
         std::unique_ptr<juce::Label> titleLabel;
+        std::unique_ptr<juce::ComboBox> savedCollaborator;
         std::unique_ptr<juce::TextEditor> legalName;
+        std::unique_ptr<juce::TextEditor> stageName;
         std::unique_ptr<juce::ComboBox> role;
         std::unique_ptr<juce::TextEditor> address;
         std::unique_ptr<juce::TextEditor> phone;
@@ -103,6 +105,15 @@ private:
     void refreshReviewSummary();
     void refreshSubmitState();
     void resetForm();
+    void applyEvenSplits();
+    void applyProducerFiftySplits();
+    void applyAutoBalanceSplits();
+    void loadCollaboratorRoster();
+    void copyLastSessionCrew();
+    void applyCollaboratorProfile(int rowIndex, int profileId);
+    void populateSavedCollaboratorCombo(juce::ComboBox& combo);
+    bool collaboratorMatchesFilter(const SplitSheetApiClient::CollaboratorProfile& profile) const;
+    void showQrDialog(const juce::String& qrDataUrl, const juce::String& qrUrl);
     juce::String validationMessage() const;
     juce::var buildSubmissionPayload() const;
     juce::StringArray collectRecipientEmails() const;
@@ -159,6 +170,7 @@ private:
     juce::TextEditor notesEditor;
     juce::TextEditor additionalRecipientOneEditor;
     juce::TextEditor additionalRecipientTwoEditor;
+    juce::TextEditor rosterFilterEditor;
 
     juce::ToggleButton inviteToggle;
     juce::ToggleButton supersedesPreviousToggle;
@@ -173,10 +185,18 @@ private:
     juce::TextButton contributorsStepButton { "2 Contributors" };
     juce::TextButton reviewStepButton { "3 Review & Submit" };
     juce::TextButton addContributorButton { "Add Contributor" };
-    juce::TextButton setEqualSplitsButton { "Set Equal Splits" };
+    juce::TextButton setEqualSplitsButton { "Split Evenly" };
+    juce::TextButton producerFiftyButton { "50% Producer / Rest" };
+    juce::TextButton autoBalanceButton { "Auto-Balance 100%" };
+    juce::TextButton copyLastCrewButton { "Copy Last Crew" };
+    juce::TextButton brandingSettingsButton { "Studio Branding" };
     juce::TextButton nextStepButton { "Next" };
     juce::TextButton submitButton { "Send Split Sheet" };
     juce::ComboBox themeSelector;
+    std::vector<SplitSheetApiClient::CollaboratorProfile> savedCollaborators;
+    juce::String lastQrUrl;
+    juce::String lastQrDataUrl;
+    juce::String lastSubmittedId;
 
     juce::Viewport contributorsViewport;
     std::unique_ptr<PaintedComponent> contributorsCanvas;
