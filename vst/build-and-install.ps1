@@ -38,9 +38,13 @@ $studioOneExe = @(
   "C:\Program Files\PreSonus\Studio One 6\Studio One.exe"
 ) | Where-Object { Test-Path $_ } | Select-Object -First 1
 
-& $cmakeExe -S $sourceDir -B $resolvedBuildDir -G "Visual Studio 17 2022" -A x64
+. (Join-Path $scriptRoot "tools\Resolve-CmakeVsGenerator.ps1")
+$CmakeGenerator = Resolve-CmakeVsGenerator
+Write-Host "Using CMake generator: $CmakeGenerator"
+
+& $cmakeExe -S $sourceDir -B $resolvedBuildDir -G $CmakeGenerator -A x64
 if ($LASTEXITCODE -ne 0) {
-  throw "CMake configuration failed with exit code $LASTEXITCODE."
+  throw "CMake configuration failed with exit code $LASTEXITCODE using generator '$CmakeGenerator'."
 }
 
 & $cmakeExe --build $resolvedBuildDir --config $Configuration

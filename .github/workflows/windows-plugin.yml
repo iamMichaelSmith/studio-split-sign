@@ -46,6 +46,13 @@ jobs:
           cmake --version
           node --version
           npm --version
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
+          if (Test-Path -LiteralPath $vswhere) {
+            & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 `
+              -property displayName,installationVersion,catalog_productLineVersion,installationPath
+          }
+          . .\vst\tools\Resolve-CmakeVsGenerator.ps1
+          Write-Host "Resolved CMake generator: $(Resolve-CmakeVsGenerator)"
 
       - name: Build and package Windows VST3 + Standalone installer
         shell: pwsh
