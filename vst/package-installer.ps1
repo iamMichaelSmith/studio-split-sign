@@ -2,7 +2,7 @@
   [string]$BuildDir = ".\build",
   [string]$Configuration = "Release",
   [string]$OutputDir = ".\dist",
-  [string]$Version = "0.1.4",
+  [string]$Version,
   [string]$CertificateThumbprint = $env:SPLITSHEET_SIGNING_CERT_THUMBPRINT,
   [string]$PfxPath = $env:SPLITSHEET_SIGNING_PFX_PATH,
   [string]$PfxPassword = $env:SPLITSHEET_SIGNING_PFX_PASSWORD,
@@ -17,6 +17,13 @@
 
 $ErrorActionPreference = "Stop"
 $timestampExplicitlySet = $PSBoundParameters.ContainsKey('TimestampUrl')
+
+. (Join-Path $PSScriptRoot "tools\Resolve-PluginVersion.ps1")
+. (Join-Path $PSScriptRoot "tools\Resolve-CmakeVsGenerator.ps1")
+$Version = Resolve-PluginVersion -PluginRoot $PSScriptRoot -Override $Version
+$CmakeGenerator = Resolve-CmakeVsGenerator
+Write-Host "Packaging plugin version $Version"
+Write-Host "Using CMake generator: $CmakeGenerator"
 
 function Resolve-ToolPath {
   param(
@@ -119,8 +126,8 @@ if (-not $isccExe) {
 }
 
 if (-not $SkipBuild) {
-  & $cmakeExe -S $PSScriptRoot -B $buildPath -G "Visual Studio 17 2022" -A x64
-  if ($LASTEXITCODE -ne 0) { throw "CMake configuration failed." }
+  & $cmakeExe -S $PSScriptRoot -B $buildPath -G $CmakeGenerator -A x64
+  if ($LASTEXITCODE -ne 0) { throw "CMake configuration failed using generator '$CmakeGenerator'." }
   # JUCE 8.0.4 can retain a previous resource version after reconfiguration.
   $resourceInfo = Join-Path $buildPath 'SplitSheetStudio_artefacts\JuceLibraryCode\Info.txt'
   $resourceOutput = Join-Path $buildPath 'SplitSheetStudio_artefacts\JuceLibraryCode\SplitSheetStudio_resources.rc'

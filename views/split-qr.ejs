@@ -1,0 +1,121 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Scan to sign | Split Sheet Studio</title>
+  <link rel="stylesheet" href="/style.css">
+  <%- include('partials/analytics') %>
+</head>
+<body>
+  <div class="wrap signer-wrap">
+    <div class="signer-hero">
+      <span class="landing-kicker">Studio QR sign</span>
+      <h1>Pick your spot and sign</h1>
+      <p>Scan-to-sign for <b><%= doc.payload.songTitle %></b>. Choose your pending contributor slot or join the session.</p>
+    </div>
+
+    <div class="card">
+      <div class="signer-summary-grid">
+        <div><span class="small">Song</span><strong><%= doc.payload.songTitle %></strong></div>
+        <div><span class="small">Rights</span><strong><%= doc.payload.rightsScope === 'master' ? 'Master recording' : (doc.payload.rightsScope === 'composition-and-master' ? 'Composition + master' : 'Composition') %></strong></div>
+        <div><span class="small">Status</span><strong><%= doc.status %></strong></div>
+        <div><span class="small">Submission</span><strong><%= doc.id %></strong></div>
+      </div>
+    </div>
+
+    <% if (error) { %><div class="card form-error"><b><%= error %></b></div><% } %>
+
+    <div class="card">
+      <h2>Pending contributors</h2>
+      <div class="signer-split-list">
+        <% (slots || []).forEach(function(slot){ %>
+          <div class="signer-split-row<%= slot.signed ? '' : '' %>">
+            <div>
+              <strong><%= slot.legalName || slot.stageName || ('Contributor #' + (slot.index + 1)) %></strong>
+              <span class="small"><%= slot.role || 'Role pending' %><% if (slot.emailHint) { %> · <%= slot.emailHint %><% } %></span>
+            </div>
+            <% if (doc.payload.rightsScope !== 'master') { %>
+              <div><span class="small">Writer</span><strong><%= slot.writerShare %>%</strong></div>
+              <div><span class="small">Publisher</span><strong><%= slot.publisherShare %>%</strong></div>
+            <% } %>
+            <% if (doc.payload.rightsScope === 'master' || doc.payload.rightsScope === 'composition-and-master') { %>
+              <div><span class="small">Master</span><strong><%= slot.masterShare %>%</strong></div>
+            <% } %>
+            <div>
+              <% if (slot.signed) { %>
+                <span class="pill status-signed">Signed</span>
+              <% } else { %>
+                <a class="button-link" href="/split-sheet/qr/<%= doc.id %>/<%= token %>?slot=<%= slot.index %>">Sign as this person</a>
+              <% } %>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Not listed?</h2>
+      <p class="small">Join this session as a new contributor. Shares are auto-balanced evenly so ownership stays at 100%.</p>
+      <a class="button-link" href="/split-sheet/qr/<%= doc.id %>/<%= token %>?join=1">Join and sign</a>
+    </div>
+
+    <% if (joinMode) { %>
+      <form method="post" action="/split-sheet/qr/<%= doc.id %>/<%= token %>" class="card signer-form" id="joinForm">
+        <input type="hidden" name="joinMode" value="1">
+        <h2>Join this session</h2>
+        <div class="row">
+          <div><label>Legal name</label><input name="legalName" required autocomplete="name"></div>
+          <div><label>Stage name</label><input name="stageName" autocomplete="nickname"></div>
+        </div>
+        <div class="row">
+          <div><label>Role</label><input name="role" required placeholder="Producer / Writer / Artist"></div>
+          <div><label>Email</label><input type="email" name="email" required autocomplete="email"></div>
+        </div>
+        <div class="row">
+          <div><label>Phone</label><input name="phone" required autocomplete="tel"></div>
+          <div><label>PRO</label><input name="pro" required placeholder="ASCAP / BMI / SESAC"></div>
+        </div>
+        <label>Address</label>
+        <input name="address" required autocomplete="street-address">
+        <div class="row">
+          <div><label>IPI number</label><input name="ipi" required inputmode="numeric"></div>
+          <div><label>Publisher name</label><input name="publisherName" <%= doc.payload.rightsScope === 'master' ? '' : 'required' %>></div>
+        </div>
+        <div class="row">
+          <div><label>Publisher IPI</label><input name="publisherIpi" <%= doc.payload.rightsScope === 'master' ? '' : 'required' %>></div>
+          <div></div>
+        </div>
+        <label class="agreement-check">
+          <input type="checkbox" name="agreeToSplits" value="yes" required>
+          <span>I agree to join this split with even ownership shares across all contributors.</span>
+        </label>
+        <label>Type your full legal name</label>
+        <input name="typedSignatureName" required autocomplete="name">
+        <h3>Draw your signature</h3>
+        <div class="sig-wrap signer-canvas"><canvas id="sig" class="sig"></canvas><span class="sig-hint" id="sig-hint">Draw signature here</span></div>
+        <input type="hidden" id="signatureData" name="signatureData">
+        <div class="inline-actions"><button type="button" id="clearSig" class="secondary-button">Clear signature</button></div>
+        <button type="submit">Join and sign</button>
+      </form>
+      <script nonce="<%= cspNonce %>" src="/vendor/signature_pad/signature_pad.umd.min.js"></script>
+      <script nonce="<%= cspNonce %>">
+        const canvas=document.getElementById('sig');
+        const input=document.getElementById('signatureData');
+        const hint=document.getElementById('sig-hint');
+        const form=document.getElementById('joinForm');
+        if (typeof SignaturePad !== 'undefined') {
+          const pad=new SignaturePad(canvas,{backgroundColor:'rgb(255,255,255)'});
+          const resize=()=>{const ratio=Math.max(window.devicePixelRatio||1,1);canvas.width=canvas.offsetWidth*ratio;canvas.height=canvas.offsetHeight*ratio;canvas.getContext('2d').scale(ratio,ratio);};
+          const sync=()=>{const has=!pad.isEmpty();input.value=has?pad.toDataURL():'';hint.style.display=has?'none':'block';};
+          resize();window.addEventListener('resize',resize);
+          canvas.addEventListener('mouseup',sync);canvas.addEventListener('touchend',sync);canvas.addEventListener('pointerup',sync);
+          document.getElementById('clearSig').addEventListener('click',()=>{pad.clear();sync();});
+          form.addEventListener('submit',(event)=>{sync();if(!input.value){event.preventDefault();alert('Please draw your signature before submitting.');}});
+          sync();
+        }
+      </script>
+    <% } %>
+  </div>
+</body>
+</html>

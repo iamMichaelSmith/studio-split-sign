@@ -2,6 +2,7 @@
 <html>
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Submitted</title>
   <link rel="stylesheet" href="/style.css">
   <%- include('partials/analytics') %>
@@ -26,6 +27,17 @@
         <p style="color:#ffd48a;"><b>Email status:</b> Attempted but failed (<%= emailResult.reason %>).</p>
       <% } else { %>
         <p>Email notifications were attempted if SMTP is configured.</p>
+      <% } %>
+
+      <% if (typeof qr !== 'undefined' && qr && qr.qrDataUrl) { %>
+        <div class="card" style="margin-top:16px;">
+          <div class="stat-label">Scan to sign</div>
+          <h3>Studio QR code</h3>
+          <p class="small">Collaborators can scan this on their phone to pick their slot and sign before anyone leaves the room.</p>
+          <img src="<%= qr.qrDataUrl %>" alt="QR code to sign this split sheet" width="220" height="220" style="display:block;margin:12px 0;background:#fff;padding:8px;border-radius:8px;">
+          <p class="small"><b>Pending:</b> <%= qr.pendingCount %> · <a href="<%= qr.url %>" target="_blank" rel="noopener">Open sign page</a></p>
+          <% if (qr.expiresAt) { %><p class="small">QR expires: <%= qr.expiresAt %></p><% } %>
+        </div>
       <% } %>
 
       <% if (type === 'split-sheet') { %>

@@ -34,6 +34,21 @@ function fixture(t, overrides = {}) {
   };
 }
 
+test('upgrade email states Free 3, Creator 50, and unlimited Studio', () => {
+  const email = journeyEmail({
+    journey: 'direct',
+    step: 5,
+    user: { email: 'artist@example.test', displayName: 'Avery', planKey: 'free' },
+    contact: { unsubscribeToken: 'token' },
+    activity: {},
+    baseUrl: 'https://app.example.test'
+  });
+  assert.match(email.text, /Free: 3 new sheets per month/);
+  assert.match(email.text, /Creator: 50 sheets per month/);
+  assert.match(email.text, /Studio: Unlimited sheets per month/);
+  assert.doesNotMatch(email.text, /25 sheets|150 sheets|null sheets/);
+});
+
 test('journeys gate verified consent, survive restart, deduplicate enrollment and schedule all six steps', async t => {
   const f = fixture(t);
   f.add('direct'); f.add('invited'); f.add('unverified', false); f.add('no-consent', true, false);

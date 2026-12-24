@@ -1,0 +1,43 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Verify split sheet | Split Sheet Studio</title>
+  <link rel="stylesheet" href="/style.css">
+  <%- include('partials/analytics') %>
+</head>
+<body>
+  <div class="wrap signer-wrap">
+    <div class="signer-hero">
+      <span class="landing-kicker">Document verification</span>
+      <h1>Verify a signed record</h1>
+      <p>Confirm that a PDF came from Split Sheet Studio without exposing private collaborator contact details.</p>
+    </div>
+
+    <% if (error) { %>
+      <div class="card form-error"><b><%= error %></b></div>
+    <% } else if (record) { %>
+      <div class="card">
+        <div class="signer-summary-grid">
+          <div><span class="small">Song title</span><strong><%= record.songTitle %></strong></div>
+          <div><span class="small">Status</span><strong><%= record.completed ? 'Completed / signed' : record.status %></strong></div>
+          <div><span class="small">Signed at</span><strong><%= record.signedAt || 'Not completed yet' %></strong></div>
+          <div><span class="small">Contributors signed</span><strong><%= record.signedCount %>/<%= record.contributorCount %></strong></div>
+        </div>
+        <p class="small">Verification ID: <b><%= record.verificationId %></b></p>
+        <p class="small">Document hash (SHA-256): <code style="word-break:break-all"><%= record.documentHash %></code></p>
+        <% if (record.checksumMatch === true) { %>
+          <p style="color:#1f5f35;"><b>Checksum match confirmed.</b> The provided hash matches this authentic record.</p>
+        <% } else if (record.checksumMatch === false) { %>
+          <p style="color:#8a1f1f;"><b>Checksum mismatch.</b> The provided hash does not match this record.</p>
+        <% } else { %>
+          <p class="small">This page confirms the live Split Sheet Studio record for submission <b><%= record.id %></b>.</p>
+        <% } %>
+      </div>
+    <% } %>
+
+    <p><a href="https://splitsheetstudio.com">Back to Split Sheet Studio</a></p>
+  </div>
+</body>
+</html>

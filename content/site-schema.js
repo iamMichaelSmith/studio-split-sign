@@ -173,7 +173,7 @@ const pricingFaqs = [
   },
   {
     question: "What is the difference between Creator and Studio?",
-    answer: "Creator includes up to 25 split sheets sent per month for artists, producers, and songwriters. Studio raises that to 150 split sheets sent per month for recording studios, engineers, managers, producers, and repeat session teams. Both paid plans include approved collaborator profiles that become reusable only after a collaborator signs."
+    answer: "Creator includes up to 50 split sheets sent per month for artists, producers, and songwriters. Studio includes unlimited split sheets sent per month for recording studios, engineers, managers, producers, and repeat session teams. Both paid plans include approved collaborator profiles that become reusable only after a collaborator signs."
   },
   {
     question: "Does the Free plan require Stripe checkout?",
@@ -364,10 +364,208 @@ function blogIndexGraph(email, blogNode) {
   ]);
 }
 
+const freeTemplateFaqs = [
+  {
+    question: "What is included in the free split sheet template PDF?",
+    answer: "The printable PDF covers song title and session details, writer and producer fields, roles, PRO and IPI/CAE boxes, publisher details, writer, publisher, and master percentage columns that must total 100 percent when used, signature lines, and a date field."
+  },
+  {
+    question: "Is the free template the same as Split Sheet Studio?",
+    answer: "No. The PDF is a blank form you can print or fill by hand. Split Sheet Studio is the web app and Windows VST3 plugin that validates 100 percent totals, collects remote signatures, and delivers one final PDF after everyone signs."
+  },
+  {
+    question: "Do writer, publisher, and master shares each total 100 percent?",
+    answer: "Yes for every column you use. Writer and publisher shares each total 100 percent for composition rights. Use the master column only when the sheet also divides the recording, and that column must total 100 percent too."
+  },
+  {
+    question: "Can I create and e-sign split sheets instead of printing?",
+    answer: "Yes. Create a free Split Sheet Studio account to send 3 split sheets per month on the website, including remote signature links and final PDF delivery. Creator and Studio add higher volume plus the Windows VST3 plugin."
+  }
+];
+
+const vstPluginFaqs = [
+  {
+    question: "Is Split Sheet Studio a VST split sheet plugin?",
+    answer: "Yes. On Creator and Studio plans, Split Sheet Studio includes a Windows VST3 plugin that runs inside compatible 64-bit Windows DAWs, plus a standalone Windows app that uses the same hosted account as the website."
+  },
+  {
+    question: "Why capture a DAW split sheet before everyone leaves?",
+    answer: "Credits, percentages, PRO details, and signatures are easiest to confirm while the session is still open. Capturing the split in the DAW or web app before people leave reduces follow-up email and conflicting versions later."
+  },
+  {
+    question: "Does the plugin support Mac AU, Mac VST3, or Pro Tools AAX?",
+    answer: "No. The current plugin download is Windows VST3 only, with a standalone Windows app included. Pro Tools requires AAX, and Mac Audio Units or Mac VST3 are not supported in the current release."
+  },
+  {
+    question: "What plans include the Windows VST3 plugin?",
+    answer: "Free includes 3 website split sheets sent per month and does not include the plugin. Creator includes 50 split sheets sent per month for $7/month or $70/year. Studio includes unlimited split sheets for $19/month or $190/year. Both paid plans include the Windows VST3 plugin and standalone Windows app during launch."
+  },
+  {
+    question: "Can I start with a free printable template instead?",
+    answer: "Yes. Download the free split sheet template PDF for paper sessions, then move to the web app or Windows VST3 workflow when you want validated totals, remote signatures, and one final PDF."
+  }
+];
+
+function freeTemplateGraph(email) {
+  return graph([
+    organizationNode(email),
+    websiteNode(),
+    breadcrumbNode([
+      { name: "Home", path: "/" },
+      { name: "Free split sheet template", path: "/free-split-sheet-template" }
+    ]),
+    {
+      "@type": "WebPage",
+      "@id": `${SITE}/free-split-sheet-template#webpage`,
+      url: `${SITE}/free-split-sheet-template`,
+      name: "Free Music Split Sheet Template",
+      description: "Download a free printable music split sheet template covering song info, writers, producers, roles, PRO, IPI/CAE, publishing and master splits totaling 100 percent, signatures, and date.",
+      isPartOf: { "@id": `${SITE}/#website` },
+      about: { "@id": ORGANIZATION_ID },
+      primaryImageOfPage: `${SITE}/vst-contributors.png`
+    },
+    {
+      "@type": "DigitalDocument",
+      "@id": `${SITE}/free-split-sheet-template.pdf#document`,
+      name: "Free Music Split Sheet Template PDF",
+      encodingFormat: "application/pdf",
+      url: `${SITE}/free-split-sheet-template.pdf`,
+      description: "Blank printable music split sheet template from Split Sheet Studio."
+    },
+    faqNode(freeTemplateFaqs)
+  ]);
+}
+
+function vstPluginLandingGraph(email) {
+  return graph([
+    organizationNode(email),
+    breadcrumbNode([
+      { name: "Home", path: "/" },
+      { name: "VST split sheet plugin", path: "/vst-split-sheet-plugin" }
+    ]),
+    softwareApplicationNode(),
+    faqNode(vstPluginFaqs)
+  ]);
+}
+
+const appComparisonFaqs = [
+  {
+    question: "What is the best split sheet app?",
+    answer: "The best split sheet app depends on your workflow. Mobile writing apps suit writers who want lyrics and worktapes with their splits, while generic e-signature tools only handle signing. Split Sheet Studio is built for producers, songwriters, and studios that want composition and master splits validated to 100 percent, remote or in-room signatures, and a final PDF for everyone, with a Windows VST3 plugin on paid plans."
+  },
+  {
+    question: "Is there a free split sheet app?",
+    answer: "Yes. Split Sheet Studio has a free web plan with 3 split sheets sent per month, including secure remote signature links and final PDF delivery. SongSplits says it is free for music creators, and SplitChord and SplitSheet list free plans with limits on their own sites."
+  },
+  {
+    question: "What are the best split sheet app alternatives?",
+    answer: "Common alternatives are printable paper or PDF templates, spreadsheets, generic e-signature tools such as Docusign or Dropbox Sign, and other music split sheet apps such as SongSplits, SplitSheet, and SplitChord. Templates and spreadsheets are simple but leave signature collection and checking to you."
+  },
+  {
+    question: "Can I use Docusign or Dropbox Sign for a split sheet?",
+    answer: "Yes, you can upload a split sheet PDF and collect signatures with a generic e-signature tool. Those tools are not built for music, so you prepare the split sheet and check that the shares total 100 percent yourself."
+  },
+  {
+    question: "Does Split Sheet Studio work inside my DAW?",
+    answer: "The Windows VST3 plugin works in 64-bit Windows DAWs that host VST3 effects, such as Studio One, Ableton Live, FL Studio, Cubase, REAPER, and Cakewalk Sonar. It is included with Creator and Studio. Pro Tools requires AAX and Logic Pro uses Audio Units, so those users can use the Split Sheet Studio web app."
+  },
+  {
+    question: "Do my collaborators need to pay to sign?",
+    answer: "No. Invited contributors can use a free Split Sheet Studio account with the invitation email to review and sign."
+  },
+  {
+    question: "Does a split sheet app register my song?",
+    answer: "No. Split Sheet Studio records the ownership you agreed to. Registration with a PRO, The MLC, or the U.S. Copyright Office is a separate step."
+  }
+];
+
+const remoteSigningFaqs = [
+  {
+    question: "How do I sign split sheets online?",
+    answer: "Agree on the shares, send every contributor the same version to review, collect each required signature electronically, and deliver the completed copy to everyone. With Split Sheet Studio, each contributor receives a secure email link, reviews the sheet, confirms, and signs, and the final PDF is delivered after the last signature."
+  },
+  {
+    question: "Can collaborators sign a split sheet from another state or country?",
+    answer: "Yes. Split Sheet Studio supports invite-based signing for contributors in another studio, city, or state, and signers only need a device with internet access, an email account, and software that opens PDFs."
+  },
+  {
+    question: "Do signers need a paid plan to sign remotely?",
+    answer: "No. Invited contributors can use a free Split Sheet Studio account with the invitation email to review and sign. No payment is required to sign."
+  },
+  {
+    question: "What happens if a collaborator does not sign?",
+    answer: "The sheet stays pending until every required signature is in, and pending signers get reminder emails a few times until they sign. The final PDF is not issued until all required signatures are complete."
+  },
+  {
+    question: "What if my signing link expired?",
+    answer: "Ask the split sheet creator to resend the invitation and use the new link. An expired link does not mean the document was cancelled or completed."
+  },
+  {
+    question: "Can I change a split after it is signed?",
+    answer: "A completed record is not edited in place. The requester can use the revision link from the completed email to create a new request for everyone to review and sign, and the earlier signed record is preserved."
+  },
+  {
+    question: "Is a digitally signed split sheet legally binding?",
+    answer: "The federal E-SIGN Act generally prevents a covered agreement from being rejected solely because it is electronic, but validity depends on applicable law and the facts. This is not legal advice."
+  },
+  {
+    question: "Can I sign remotely from inside my DAW?",
+    answer: "On Creator and Studio plans, the Windows VST3 plugin and standalone app connect to the same hosted account and remote signing system as the web app, so you can create a split sheet and send remote signature links from a compatible Windows DAW."
+  }
+];
+
+function appComparisonGraph(email) {
+  return graph([
+    organizationNode(email),
+    websiteNode(),
+    breadcrumbNode([
+      { name: "Home", path: "/" },
+      { name: "Split sheet app comparison", path: "/split-sheet-app-comparison" }
+    ]),
+    {
+      "@type": "WebPage",
+      "@id": `${SITE}/split-sheet-app-comparison#webpage`,
+      url: `${SITE}/split-sheet-app-comparison`,
+      name: "Split Sheet App Comparison and Best Split Sheet App Guide",
+      description: "Compare the best split sheet app options, from paper templates and generic e-sign tools to music split sheet apps, and see how Split Sheet Studio fits.",
+      isPartOf: { "@id": `${SITE}/#website` },
+      about: { "@id": ORGANIZATION_ID },
+      primaryImageOfPage: `${SITE}/vst-contributors.png`
+    },
+    softwareApplicationNode(),
+    faqNode(appComparisonFaqs)
+  ]);
+}
+
+function remoteSigningGraph(email) {
+  return graph([
+    organizationNode(email),
+    websiteNode(),
+    breadcrumbNode([
+      { name: "Home", path: "/" },
+      { name: "Remote split sheet signing", path: "/remote-split-sheet-signing" }
+    ]),
+    {
+      "@type": "WebPage",
+      "@id": `${SITE}/remote-split-sheet-signing#webpage`,
+      url: `${SITE}/remote-split-sheet-signing`,
+      name: "Remote Music Split Sheet Signing and How to Sign Online",
+      description: "Learn how remote music split sheet signing works, compare ways to sign split sheets online, and see how Split Sheet Studio collects signatures and a final PDF.",
+      isPartOf: { "@id": `${SITE}/#website` },
+      about: { "@id": ORGANIZATION_ID },
+      primaryImageOfPage: `${SITE}/vst-review-send.png`
+    },
+    softwareApplicationNode(),
+    faqNode(remoteSigningFaqs)
+  ]);
+}
+
 module.exports = {
   SITE,
   aboutFaqs,
   aboutGraph,
+  appComparisonFaqs,
+  appComparisonGraph,
   blogIndexGraph,
   breadcrumbHtml,
   breadcrumbNode,
@@ -376,6 +574,8 @@ module.exports = {
   faqGridHtml,
   faqNode,
   featuredGraph,
+  freeTemplateFaqs,
+  freeTemplateGraph,
   homeFaqs,
   homeGraph,
   jsonLdScript,
@@ -384,8 +584,12 @@ module.exports = {
   pluginGraph,
   pricingFaqs,
   pricingGraph,
+  remoteSigningFaqs,
+  remoteSigningGraph,
   softwareApplicationNode,
   supportFaqs,
   supportGraph,
+  vstPluginFaqs,
+  vstPluginLandingGraph,
   websiteNode
 };

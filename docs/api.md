@@ -16,14 +16,27 @@ This repository now includes a JSON API layer for split-sheet workflows and plug
 - `POST /api/auth/refresh`
 - `POST /api/auth/logout`
 - `GET /api/me`
+- `GET /api/account/usage`
+- `GET /api/account/branding`
+- `POST /api/account/branding/logo`
+- `DELETE /api/account/branding/logo`
+- `GET /api/collaborators`
+- `GET /api/collaborators/last-crew`
+- `GET|POST /api/split-presets/:preset`
 - `GET /api/split-sheets`
 - `GET /api/split-sheets/:id`
+- `GET /api/split-sheets/:id/qr`
 - `POST /api/split-sheets/drafts`
 - `PUT /api/split-sheets/:id/draft`
 - `POST /api/split-sheets/validate`
 - `POST /api/split-sheets`
 - `GET /api/split-sheets/:id/status`
 - `POST /api/split-sheets/:id/signers/:index/resend`
+
+Public web surfaces:
+- `GET /split-sheet/qr/:id/:token` — studio Scan-to-Sign picker
+- `POST /split-sheet/qr/:id/:token` — mobile QR signature submit
+- `GET /verify/split-sheet/:id` — public verification page (no private emails)
 
 ## Current status
 The backend now supports:

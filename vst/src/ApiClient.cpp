@@ -197,6 +197,15 @@ void SplitSheetApiClient::createSplitSheet(juce::String accessToken, juce::var p
                                        result.status = splitSheetObject->getProperty("status").toString();
                                    }
                                }
+
+                               if (auto qrVar = object->getProperty("qr"); qrVar.isObject())
+                               {
+                                   if (auto* qrObject = qrVar.getDynamicObject())
+                                   {
+                                       result.qrUrl = qrObject->getProperty("url").toString();
+                                       result.qrDataUrl = qrObject->getProperty("qrDataUrl").toString();
+                                   }
+                               }
                            }
 
                            if (!result.ok && result.errorMessage.isEmpty())
@@ -204,6 +213,160 @@ void SplitSheetApiClient::createSplitSheet(juce::String accessToken, juce::var p
 
                            callback(result);
                        });
+}
+
+namespace
+{
+    SplitSheetApiClient::CollaboratorProfile parseCollaborator(const juce::var& item)
+    {
+        SplitSheetApiClient::CollaboratorProfile profile;
+        if (auto* object = item.getDynamicObject())
+        {
+            profile.id = object->getProperty("id").toString();
+            profile.legalName = object->getProperty("legalName").toString();
+            profile.stageName = object->getProperty("stageName").toString();
+            profile.role = object->getProperty("role").toString();
+            profile.address = object->getProperty("address").toString();
+            profile.phone = object->getProperty("phone").toString();
+            profile.email = object->getProperty("email").toString();
+            profile.pro = object->getProperty("pro").toString();
+            profile.ipi = object->getProperty("ipi").toString();
+            profile.publisherName = object->getProperty("publisherName").toString();
+            profile.publisherIpi = object->getProperty("publisherIpi").toString();
+        }
+        return profile;
+    }
+
+    void runAuthedGet(juce::String endpoint, juce::String accessToken, std::function<void(juce::var, juce::String)> callback)
+    {
+        std::thread([endpoint = std::move(endpoint),
+                     accessToken = std::move(accessToken),
+                     callback = std::move(callback)]() mutable
+        {
+            juce::var parsedResponse;
+            juce::String fallbackError;
+            try
+            {
+                const juce::String headers = "Authorization: Bearer " + accessToken + "\r\nAccept: application/json\r\n";
+                auto stream = juce::URL(endpoint)
+                                  .createInputStream(juce::URL::InputStreamOptions(juce::URL::ParameterHandling::inAddress)
+                                                         .withConnectionTimeoutMs(5000)
+                                                         .withExtraHeaders(headers));
+                if (stream != nullptr)
+                    parsedResponse = juce::JSON::parse(readStream(*stream));
+                else
+                    fallbackError = "Request failed";
+            }
+            catch (...)
+            {
+                fallbackError = "Request failed";
+            }
+
+            juce::MessageManager::callAsync([callback = std::move(callback), parsedResponse, fallbackError]() mutable
+            {
+                callback(parsedResponse, fallbackError);
+            });
+        }).detach();
+    }
+}
+
+void SplitSheetApiClient::fetchCollaborators(juce::String accessToken, CollaboratorsCallback callback) const
+{
+    runAuthedGet(baseUrl + "/api/collaborators", accessToken,
+                 [callback = std::move(callback)](juce::var response, juce::String fallbackError) mutable
+                 {
+                     CollaboratorsResponse result;
+                     if (auto* object = response.getDynamicObject())
+                     {
+                         result.ok = object->getProperty("ok");
+                         result.enabled = object->getProperty("enabled");
+                         result.errorMessage = object->getProperty("error").toString();
+                         if (auto profilesVar = object->getProperty("profiles"); profilesVar.isArray())
+                         {
+                             for (const auto& item : *profilesVar.getArray())
+                                 result.profiles.push_back(parseCollaborator(item));
+                         }
+                     }
+                     if (!result.ok && result.errorMessage.isEmpty())
+                         result.errorMessage = fallbackError.isNotEmpty() ? fallbackError : "Could not load collaborators";
+                     callback(result);
+                 });
+}
+
+void SplitSheetApiClient::fetchLastCrew(juce::String accessToken, LastCrewCallback callback) const
+{
+    runAuthedGet(baseUrl + "/api/collaborators/last-crew", accessToken,
+                 [callback = std::move(callback)](juce::var response, juce::String fallbackError) mutable
+                 {
+                     LastCrewResponse result;
+                     if (auto* object = response.getDynamicObject())
+                     {
+                         result.ok = object->getProperty("ok");
+                         result.enabled = object->getProperty("enabled");
+                         result.songTitle = object->getProperty("songTitle").toString();
+                         result.submissionId = object->getProperty("submissionId").toString();
+                         result.errorMessage = object->getProperty("error").toString();
+                         if (auto contributorsVar = object->getProperty("contributors"); contributorsVar.isArray())
+                         {
+                             for (const auto& item : *contributorsVar.getArray())
+                             {
+                                 result.contributors.push_back(parseCollaborator(item));
+                                 if (auto* contributor = item.getDynamicObject())
+                                 {
+                                     result.writerShares.push_back(static_cast<double>(contributor->getProperty("writerShare")));
+                                     result.publisherShares.push_back(static_cast<double>(contributor->getProperty("publisherShare")));
+                                     result.masterShares.push_back(static_cast<double>(contributor->getProperty("masterShare")));
+                                 }
+                             }
+                         }
+                     }
+                     if (!result.ok && result.errorMessage.isEmpty())
+                         result.errorMessage = fallbackError.isNotEmpty() ? fallbackError : "Could not load last crew";
+                     callback(result);
+                 });
+}
+
+void SplitSheetApiClient::fetchSplitSheetQr(juce::String accessToken, juce::String splitSheetId, QrCallback callback) const
+{
+    runAuthedGet(baseUrl + "/api/split-sheets/" + juce::URL::addEscapeChars(splitSheetId, true) + "/qr", accessToken,
+                 [callback = std::move(callback)](juce::var response, juce::String fallbackError) mutable
+                 {
+                     QrResponse result;
+                     if (auto* object = response.getDynamicObject())
+                     {
+                         result.ok = object->getProperty("ok");
+                         result.url = object->getProperty("url").toString();
+                         result.qrDataUrl = object->getProperty("qrDataUrl").toString();
+                         result.expiresAt = object->getProperty("expiresAt").toString();
+                         result.songTitle = object->getProperty("songTitle").toString();
+                         result.status = object->getProperty("status").toString();
+                         result.pendingCount = static_cast<int>(object->getProperty("pendingCount"));
+                         result.errorMessage = object->getProperty("error").toString();
+                     }
+                     if (!result.ok && result.errorMessage.isEmpty())
+                         result.errorMessage = fallbackError.isNotEmpty() ? fallbackError : "Could not load QR code";
+                     callback(result);
+                 });
+}
+
+void SplitSheetApiClient::fetchBranding(juce::String accessToken, BrandingCallback callback) const
+{
+    runAuthedGet(baseUrl + "/api/account/branding", accessToken,
+                 [callback = std::move(callback)](juce::var response, juce::String fallbackError) mutable
+                 {
+                     BrandingResponse result;
+                     if (auto* object = response.getDynamicObject())
+                     {
+                         result.ok = object->getProperty("ok");
+                         result.studioBrandingEnabled = object->getProperty("studioBrandingEnabled");
+                         result.hasLogo = object->getProperty("hasLogo");
+                         result.logoUrl = object->getProperty("logoUrl").toString();
+                         result.errorMessage = object->getProperty("error").toString();
+                     }
+                     if (!result.ok && result.errorMessage.isEmpty())
+                         result.errorMessage = fallbackError.isNotEmpty() ? fallbackError : "Could not load branding";
+                     callback(result);
+                 });
 }
 
 void SplitSheetApiClient::fetchPluginUpdate(juce::String currentVersion, PluginUpdateCallback callback) const

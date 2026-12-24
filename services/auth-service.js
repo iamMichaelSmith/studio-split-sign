@@ -128,6 +128,9 @@ function mapUser(row) {
     complimentaryActive,
     stripeCustomerId: row.stripe_customer_id || null,
     stripeSubscriptionId: row.stripe_subscription_id || null,
+    studioLogoPath: row.studio_logo_path || null,
+    studioLogoMime: row.studio_logo_mime || null,
+    studioLogoUpdatedAt: row.studio_logo_updated_at || null,
     emailVerifiedAt: row.email_verified_at || null,
     passwordChangedAt: row.password_changed_at || null,
     attribution,
@@ -155,6 +158,9 @@ function sessionUserFromRow(row) {
     complimentary_expires_at: row.complimentary_expires_at,
     stripe_customer_id: row.stripe_customer_id,
     stripe_subscription_id: row.stripe_subscription_id,
+    studio_logo_path: row.studio_logo_path,
+    studio_logo_mime: row.studio_logo_mime,
+    studio_logo_updated_at: row.studio_logo_updated_at,
     email_verified_at: row.email_verified_at,
     password_changed_at: row.password_changed_at,
     signup_provider: row.signup_provider,
@@ -269,6 +275,15 @@ function createSqliteAdapter(db) {
   }
   if (!userColumns.has("complimentary_expires_at")) {
     db.exec(`ALTER TABLE users ADD COLUMN complimentary_expires_at TEXT`);
+  }
+  if (!userColumns.has("studio_logo_path")) {
+    db.exec(`ALTER TABLE users ADD COLUMN studio_logo_path TEXT`);
+  }
+  if (!userColumns.has("studio_logo_mime")) {
+    db.exec(`ALTER TABLE users ADD COLUMN studio_logo_mime TEXT`);
+  }
+  if (!userColumns.has("studio_logo_updated_at")) {
+    db.exec(`ALTER TABLE users ADD COLUMN studio_logo_updated_at TEXT`);
   }
   attributionColumnNames.forEach((columnName) => {
     if (!userColumns.has(columnName)) {
@@ -404,6 +419,14 @@ function createSqliteAdapter(db) {
         updated_at = @updatedAt
     WHERE id = @id
   `);
+  const updateStudioLogoStmt = db.prepare(`
+    UPDATE users
+    SET studio_logo_path = @studioLogoPath,
+        studio_logo_mime = @studioLogoMime,
+        studio_logo_updated_at = @studioLogoUpdatedAt,
+        updated_at = @updatedAt
+    WHERE id = @id
+  `);
   const markUserVerifiedStmt = db.prepare(`
     UPDATE users
     SET email_verified_at = @emailVerifiedAt,
@@ -423,13 +446,13 @@ function createSqliteAdapter(db) {
     )
   `);
   const sessionByAccessHashStmt = db.prepare(`
-    SELECT s.*, u.email, u.display_name, u.status, u.plan_key, u.plan_updated_at, u.stripe_customer_id, u.stripe_subscription_id, u.complimentary_plan_key, u.complimentary_reason, u.complimentary_note, u.complimentary_granted_at, u.complimentary_granted_by, u.complimentary_expires_at, u.email_verified_at, u.created_at AS user_created_at, u.updated_at AS user_updated_at
+    SELECT s.*, u.email, u.display_name, u.status, u.plan_key, u.plan_updated_at, u.stripe_customer_id, u.stripe_subscription_id, u.complimentary_plan_key, u.complimentary_reason, u.complimentary_note, u.complimentary_granted_at, u.complimentary_granted_by, u.complimentary_expires_at, u.studio_logo_path, u.studio_logo_mime, u.studio_logo_updated_at, u.email_verified_at, u.created_at AS user_created_at, u.updated_at AS user_updated_at
     FROM auth_sessions s
     JOIN users u ON u.id = s.user_id
     WHERE s.access_token_hash = ?
   `);
   const sessionByRefreshHashStmt = db.prepare(`
-    SELECT s.*, u.email, u.display_name, u.status, u.plan_key, u.plan_updated_at, u.stripe_customer_id, u.stripe_subscription_id, u.complimentary_plan_key, u.complimentary_reason, u.complimentary_note, u.complimentary_granted_at, u.complimentary_granted_by, u.complimentary_expires_at, u.email_verified_at, u.created_at AS user_created_at, u.updated_at AS user_updated_at
+    SELECT s.*, u.email, u.display_name, u.status, u.plan_key, u.plan_updated_at, u.stripe_customer_id, u.stripe_subscription_id, u.complimentary_plan_key, u.complimentary_reason, u.complimentary_note, u.complimentary_granted_at, u.complimentary_granted_by, u.complimentary_expires_at, u.studio_logo_path, u.studio_logo_mime, u.studio_logo_updated_at, u.email_verified_at, u.created_at AS user_created_at, u.updated_at AS user_updated_at
     FROM auth_sessions s
     JOIN users u ON u.id = s.user_id
     WHERE s.refresh_token_hash = ?
@@ -541,6 +564,10 @@ function createSqliteAdapter(db) {
       updateUserPasswordStmt.run({ id, passwordHash, updatedAt });
       return userByIdStmt.get(id) || null;
     },
+    async updateStudioLogo({ id, studioLogoPath, studioLogoMime, studioLogoUpdatedAt, updatedAt }) {
+      updateStudioLogoStmt.run({ id, studioLogoPath, studioLogoMime, studioLogoUpdatedAt, updatedAt });
+      return userByIdStmt.get(id) || null;
+    },
     async markUserVerified({ id, emailVerifiedAt, updatedAt }) {
       markUserVerifiedStmt.run({ id, emailVerifiedAt, updatedAt });
       return userByIdStmt.get(id) || null;
@@ -615,6 +642,9 @@ function createPostgresAdapter(pool) {
       ALTER TABLE users ADD COLUMN IF NOT EXISTS complimentary_granted_at TEXT;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS complimentary_granted_by TEXT;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS complimentary_expires_at TEXT;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS studio_logo_path TEXT;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS studio_logo_mime TEXT;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS studio_logo_updated_at TEXT;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS signup_provider TEXT;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS first_source TEXT;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS first_medium TEXT;
@@ -867,6 +897,19 @@ function createPostgresAdapter(pool) {
       `, [passwordHash, updatedAt, id]);
       return result.rows[0] || null;
     },
+    async updateStudioLogo({ id, studioLogoPath, studioLogoMime, studioLogoUpdatedAt, updatedAt }) {
+      await ready;
+      const result = await pool.query(`
+        UPDATE users
+        SET studio_logo_path = $1,
+            studio_logo_mime = $2,
+            studio_logo_updated_at = $3,
+            updated_at = $4
+        WHERE id = $5
+        RETURNING *
+      `, [studioLogoPath, studioLogoMime, studioLogoUpdatedAt, updatedAt, id]);
+      return result.rows[0] || null;
+    },
     async markUserVerified({ id, emailVerifiedAt, updatedAt }) {
       await ready;
       const result = await pool.query(`
@@ -896,7 +939,7 @@ function createPostgresAdapter(pool) {
     async sessionByAccessHash(hash) {
       await ready;
       const result = await pool.query(`
-        SELECT s.*, u.email, u.display_name, u.status, u.plan_key, u.plan_updated_at, u.stripe_customer_id, u.stripe_subscription_id, u.complimentary_plan_key, u.complimentary_reason, u.complimentary_note, u.complimentary_granted_at, u.complimentary_granted_by, u.complimentary_expires_at, u.email_verified_at, u.created_at AS user_created_at, u.updated_at AS user_updated_at
+        SELECT s.*, u.email, u.display_name, u.status, u.plan_key, u.plan_updated_at, u.stripe_customer_id, u.stripe_subscription_id, u.complimentary_plan_key, u.complimentary_reason, u.complimentary_note, u.complimentary_granted_at, u.complimentary_granted_by, u.complimentary_expires_at, u.studio_logo_path, u.studio_logo_mime, u.studio_logo_updated_at, u.email_verified_at, u.created_at AS user_created_at, u.updated_at AS user_updated_at
         FROM auth_sessions s
         JOIN users u ON u.id = s.user_id
         WHERE s.access_token_hash = $1
@@ -906,7 +949,7 @@ function createPostgresAdapter(pool) {
     async sessionByRefreshHash(hash) {
       await ready;
       const result = await pool.query(`
-        SELECT s.*, u.email, u.display_name, u.status, u.plan_key, u.plan_updated_at, u.stripe_customer_id, u.stripe_subscription_id, u.complimentary_plan_key, u.complimentary_reason, u.complimentary_note, u.complimentary_granted_at, u.complimentary_granted_by, u.complimentary_expires_at, u.email_verified_at, u.created_at AS user_created_at, u.updated_at AS user_updated_at
+        SELECT s.*, u.email, u.display_name, u.status, u.plan_key, u.plan_updated_at, u.stripe_customer_id, u.stripe_subscription_id, u.complimentary_plan_key, u.complimentary_reason, u.complimentary_note, u.complimentary_granted_at, u.complimentary_granted_by, u.complimentary_expires_at, u.studio_logo_path, u.studio_logo_mime, u.studio_logo_updated_at, u.email_verified_at, u.created_at AS user_created_at, u.updated_at AS user_updated_at
         FROM auth_sessions s
         JOIN users u ON u.id = s.user_id
         WHERE s.refresh_token_hash = $1
@@ -1254,6 +1297,17 @@ function createAuthService({
         planUpdatedAt: timestamp,
         stripeCustomerId,
         stripeSubscriptionId,
+        updatedAt: timestamp
+      }));
+    },
+    async updateStudioLogo(userId, { studioLogoPath = null, studioLogoMime = null, studioLogoUpdatedAt = null } = {}) {
+      await bootstrapReady;
+      const timestamp = nowIso();
+      return mapUser(await adapter.updateStudioLogo({
+        id: userId,
+        studioLogoPath,
+        studioLogoMime,
+        studioLogoUpdatedAt,
         updatedAt: timestamp
       }));
     },
